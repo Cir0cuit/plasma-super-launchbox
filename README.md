@@ -283,7 +283,8 @@ and what was not, so that you can judge it for yourself.
   `install.sh` and `uninstall.sh` were run on freshly set up systems with
   Fedora 44, Debian 13, Ubuntu 26.04 and 26.10, and Arch Linux.
 - **On real desktops.** The widget has been installed and run on desktops
-  with Fedora 45 (Plasma 6.8) and Debian (Plasma 6.7), both on Wayland.
+  with Fedora 45 (Plasma 6.8) and Debian (Plasma 6.7), both on Wayland, and
+  with Arch Linux.
 
 In the tests, every other program the widget works with is a stand-in: Wine,
 umu-launcher, Java, Flatpak, the terminal programs, pkexec, sudo, kdesu and
