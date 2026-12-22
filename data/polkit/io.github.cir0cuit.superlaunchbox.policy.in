@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Super Launchbox: the two polkit actions pkexec uses to start slb-root-helper.
+  pkexec takes the first action whose exec.path is the helper and whose exec.argv1, when given,
+  is the first argument: every session starts with "proto", an approval to start without a
+  password with "approve", which gets its own message. The helper accepts "approve" only as its
+  first argument. A "proto" session either starts programs or makes, updates or removes a
+  protected copy (adopt, unadopt), so its message names both.
+  Administrator authentication in all three slots, never a kept one (every session asks).
+  pkexec passes no display variables: the helper sets them itself for items that ask for them.
+  exec.path is the real path of the installed helper; install.sh never installs it behind a link.
+  English only in v1.
+-->
+<policyconfig>
+  <vendor>Super Launchbox</vendor>
+  <vendor_url>https://github.com/Cir0cuit/plasma-super-launchbox</vendor_url>
+  <icon_name>system-run</icon_name>
+  <action id="io.github.cir0cuit.superlaunchbox.run-as-root">
+    <description>Run programs from Super Launchbox as administrator, or keep protected copies of them</description>
+    <message>Super Launchbox wants to run programs as administrator, or to make, update or remove the protected copy of a program: $(command_line)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_HELPER_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--proto</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.approve">
+    <description>Let a program start as administrator without a password from Super Launchbox</description>
+    <message>Super Launchbox wants to let this program start as administrator without a password from now on, with exactly these settings, until you remove the approval: $(command_line)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_HELPER_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--approve</annotate>
+  </action>
+</policyconfig>

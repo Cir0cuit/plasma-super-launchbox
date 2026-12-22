@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Notification events of Super Launchbox. Installed to share/knotifications6/. Every event is a
+# popup: whether to notify at all is decided by the widget's "notify" setting; System Settings >
+# Notifications > Super Launchbox can turn single events off or add a sound. Event ids are used by
+# src/core/notifier.cpp and instanceregistry.cpp.
+
+[Global]
+IconName=io.github.cir0cuit.superlaunchbox
+Name=Super Launchbox
+Comment=Launcher widget
+
+[Event/itemFinished]
+Name=Item finished
+Comment=A launched item exited successfully
+Action=Popup
+Urgency=Low
+
+[Event/itemFailed]
+Name=Item failed
+Comment=A launched item exited with an error, crashed or could not start
+Action=Popup
+Urgency=Normal
+
+[Event/batchFinished]
+Name=Batch finished
+Comment=A batch or chain of items completed
+Action=Popup
+
+[Event/finishedWhileAway]
+Name=Items finished while the widget was not running
+Comment=Programs ended while Plasma was restarting
+Action=Popup
+Urgency=Low
+
+[Event/alreadyRunning]
+Name=Item already running
+Comment=A single-instance item was started again
+Action=Popup
+Urgency=Low
+
+[Event/safetyWarning]
+Name=Safety warning
+Comment=An item needs your approval before it runs, or a safety check found a problem with it or stopped it
+Action=Popup
+Urgency=High
+
+[Event/orphanLoginItems]
+Name=Leftover login items
+Comment=Login items of a removed Super Launchbox widget are still installed
+Action=Popup

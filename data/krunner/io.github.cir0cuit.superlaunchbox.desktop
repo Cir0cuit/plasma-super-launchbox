@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# KRunner D-Bus runner of Super Launchbox. Installed to share/krunner/dbusplugins/. The service name
+# is a wildcard: every process that has a Super Launchbox widget loaded (plasmashell,
+# plasmawindowed) owns io.github.cir0cuit.superlaunchbox.runner.pid<PID> and serves /runner
+# (org.kde.krunner1, DBus2).
+[Desktop Entry]
+Type=Service
+Name=Super Launchbox
+Comment=Launch items of your Super Launchbox widgets
+Icon=io.github.cir0cuit.superlaunchbox
+X-KDE-PluginInfo-Name=io.github.cir0cuit.superlaunchbox
+X-KDE-PluginInfo-EnabledByDefault=true
+X-KDE-PluginInfo-License=GPL-2.0-or-later
+X-Plasma-API=DBus2
+X-Plasma-DBusRunner-Service=io.github.cir0cuit.superlaunchbox.runner*
+X-Plasma-DBusRunner-Path=/runner
+X-Plasma-Request-Actions-Once=true
+X-Plasma-Runner-Min-Letter-Count=2
+X-Plasma-Runner-Syntaxes=:q:
+X-Plasma-Runner-Syntax-Descriptions=Finds Super Launchbox items whose name matches :q:

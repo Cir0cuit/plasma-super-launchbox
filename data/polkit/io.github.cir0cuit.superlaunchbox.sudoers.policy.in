@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Super Launchbox: the twelve polkit actions pkexec uses to start slb-sudoers, one per request word
+  the tool accepts. pkexec picks the action whose exec.path is the tool and whose exec.argv1 is the
+  first argument, so the password dialog says in plain words what changes.
+  Administrator authentication in all three slots, never a kept one: every change asks. The one
+  exception is find-outside-rules, which changes nothing, takes no input but the request word and
+  the caller's uid, and prints only file names and fixed words about rules that already give this
+  user rights: it is allowed for the active local session, so the settings page can name the file
+  of a rule made outside Super Launchbox before asking for anything.
+  exec.path is the real path of the installed tool; install.sh never installs it behind a link.
+  English only in v1.
+-->
+<policyconfig>
+  <vendor>Super Launchbox</vendor>
+  <vendor_url>https://github.com/Cir0cuit/plasma-super-launchbox</vendor_url>
+  <icon_name>security-medium</icon_name>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-install-helper">
+    <description>Let Super Launchbox start programs as administrator without a password</description>
+    <message>Allow Super Launchbox to start programs as administrator without a password</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-helper</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-helper">
+    <description>Make Super Launchbox ask for a password again</description>
+    <message>Make Super Launchbox ask for a password again before it starts programs as administrator</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-helper</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-install-account">
+    <description>Let your account use sudo without a password</description>
+    <message>Allow your account to use sudo without a password. Every program you run could then act as administrator without asking.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-account</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-account">
+    <description>Make sudo ask for your password again</description>
+    <message>Make sudo ask for your password again</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-account</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-mode-approved">
+    <description>Let Super Launchbox start only approved programs without a password</description>
+    <message>Allow Super Launchbox to start only the programs you approved as administrator without a password</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">mode-approved</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-mode-any">
+    <description>Let Super Launchbox start any program without a password</description>
+    <message>Allow Super Launchbox to start any program as administrator without a password</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">mode-any</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-install-stop-rule">
+    <description>Let users stop their administrator programs without a password after a Plasma restart</description>
+    <message>Allow users to stop the programs Super Launchbox started for them as administrator, without a password, after Plasma restarts</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-stop-rule</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-stop-rule">
+    <description>Ask for the password again before stopping administrator programs</description>
+    <message>Make stopping administrator programs after a Plasma restart ask for the administrator password again, for every user</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-stop-rule</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-find-outside-rules">
+    <description>Look for passwordless sudo rules for your account</description>
+    <message>Check which files hold passwordless sudo rules for your account</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_FIND_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">find-outside-rules</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-outside-account-rule">
+    <description>Remove passwordless sudo for your whole account</description>
+    <message>Remove a rule made outside Super Launchbox that lets your account run every command without a password. A copy of the file is kept.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-outside-account-rule</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-outside-main-helper-rule">
+    <description>Remove an older rule for the Super Launchbox administrator helper</description>
+    <message>Remove an older rule that lets the Super Launchbox administrator helper start without a password. A copy of the file is kept.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-outside-main-helper-rule</annotate>
+  </action>
+  <action id="io.github.cir0cuit.superlaunchbox.sudoers-remove-outside-helper-rule">
+    <description>Remove passwordless sudo for Super Launchbox made outside it</description>
+    <message>Remove a rule made outside Super Launchbox that lets its programs start without a password. A copy of the file is kept.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@SLB_SUDOERS_TOOL_PATH@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">remove-outside-helper-rule</annotate>
+  </action>
+</policyconfig>

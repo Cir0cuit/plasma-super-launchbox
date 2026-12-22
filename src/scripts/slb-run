@@ -1,0 +1,68 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# slb-run RUNDIR
+# Terminal wrapper of Super Launchbox. Runs inside the terminal window the widget
+# opened: executes RUNDIR/launch.sh, writes its exit status to RUNDIR/status and
+# then closes the window or keeps it open as RUNDIR/hold says.
+# Keep this POSIX sh (dash on Debian).
+
+d=${1-}
+case $d in /*) ;; *) d= ;; esac
+# [ -O ] is the one non-POSIX test used; dash, bash and busybox sh have it.
+# shellcheck disable=SC3067
+if [ -z "$d" ] || [ ! -d "$d" ] || [ ! -O "$d" ] || [ ! -f "$d/launch.sh" ]; then
+    printf 'slb-run: invalid run directory: %s\n' "${1-}" >&2
+    printf 'Press Enter to close.' >&2
+    read -r _ || true
+    exit 127
+fi
+
+put() { printf '%s\n' "$2" > "$d/$1.tmp" && mv -f "$d/$1.tmp" "$d/$1"; }
+msg() {  # msg KEY CODE SIGNAL FALLBACK
+    if [ -f "$d/msg.$1" ]; then sed "s/@CODE@/$2/g; s/@SIGNAL@/$3/g" "$d/msg.$1"
+    else printf '%s\n' "$4"; fi
+}
+
+hold=$(cat "$d/hold" 2>/dev/null)
+case $hold in always|onerror|never) ;; *) hold=never ;; esac
+action=$(cat "$d/holdaction" 2>/dev/null)
+case $action in shell) ;; *) action=prompt ;; esac
+
+hup=0
+trap 'hup=1' HUP
+trap ':' INT QUIT          # caught (not ignored), so children get the default action
+
+put started "$(date +%s) $$"
+/bin/sh "$d/launch.sh"
+rc=$?
+put status "$rc"
+
+if [ "$hup" = 1 ]; then : > "$d/closed"; exit "$rc"; fi
+[ -e "$d/nohold" ] && exit "$rc"
+case $hold in
+    always) ;;
+    onerror) [ "$rc" -eq 0 ] && exit 0 ;;
+    *) exit "$rc" ;;
+esac
+
+: > "$d/held"
+if [ "$rc" -eq 0 ]; then
+    text=$(msg ok 0 '' 'Finished (exit code 0).')
+elif [ "$rc" -eq 255 ]; then
+    text=$(msg killed 255 '' 'Killed (exit code 255).')
+elif [ "$rc" -gt 128 ]; then
+    text=$(msg signal "$rc" "$((rc - 128))" "Exit code $rc (signal $((rc - 128))).")
+else
+    text=$(msg fail "$rc" '' "Failed with exit code $rc.")
+fi
+printf '\n\033[1m[Super Launchbox] %s\033[0m\n' "$text"
+
+if [ "$action" = shell ]; then
+    msg shell '' '' 'Type exit to close this window.'
+    [ -x "${SHELL-}" ] || SHELL=/bin/sh
+    exec "$SHELL" -i
+fi
+printf '%s' "$(msg press '' '' 'Press Enter to close.')"
+read -r _ 2>/dev/null < /dev/tty || read -r _ || true
+exit "$rc"

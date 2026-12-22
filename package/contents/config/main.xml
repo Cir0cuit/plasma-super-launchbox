@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+
+    <!-- Internal state -->
+    <entry name="schemaVersion" type="Int">
+      <label>Internal: version of the JSON schemas of this widget's settings. 0 = never written (new widget). Written by the C++ store after migration; never edited by a page.</label>
+      <default>0</default>
+      <min>0</min>
+    </entry>
+    <entry name="instanceToken" type="String">
+      <label>Internal: 8 random characters [a-z0-9] naming this widget instance outside the config file (unit names, state directory, shortcut and KRunner ids). Generated once when empty; regenerated when another live instance has the same token (copied layout).</label>
+      <default></default>
+    </entry>
+    <entry name="debug" type="Bool">
+      <label>Internal: log QML layout and launch decisions with console.info("SLB …"); read with journalctl --user -u plasma-plasmashell.service. C++ logging uses QT_LOGGING_RULES for io.github.cir0cuit.superlaunchbox.</label>
+      <default>false</default>
+    </entry>
+
+    <!-- Data (JSON strings owned by the C++ ItemStore) -->
+    <entry name="folders" type="String">
+      <label>JSON array of watched folders: path, recursion depth, include/exclude globs, kind toggles, hidden files, symlinks, label, sidecar mode. Empty = no folders.</label>
+      <default></default>
+    </entry>
+    <entry name="extraFiles" type="String">
+      <label>JSON array of absolute paths of files added one by one (dropped or picked) outside the watched folders. Empty = none.</label>
+      <default></default>
+    </entry>
+    <entry name="fileKinds" type="String">
+      <label>JSON object: which file kinds are listed and how each extension is run. Sparse: only differences from the built-in table are stored. Empty = built-ins.</label>
+      <default></default>
+    </entry>
+    <entry name="runDefaults" type="String">
+      <label>JSON object: global run settings, sparse. Keys absent here use the built-in defaults. Empty = all built-in.</label>
+      <default></default>
+    </entry>
+    <entry name="presets" type="String">
+      <label>JSON array of named run-setting presets, in display order. Empty = none.</label>
+      <default></default>
+    </entry>
+    <entry name="itemOverrides" type="String">
+      <label>JSON object: per-item settings keyed by item key (canonical path or chain:id), sparse. Entries of items that are currently missing are kept.</label>
+      <default></default>
+    </entry>
+    <entry name="groups" type="String">
+      <label>JSON array of custom groups shown as tabs, in tab order. Membership is stored in each item's override. Empty = none.</label>
+      <default></default>
+    </entry>
+    <entry name="chains" type="String">
+      <label>JSON array of saved chains: ordered item keys run in parallel or one after another. Empty = none.</label>
+      <default></default>
+    </entry>
+    <entry name="manualOrder" type="String">
+      <label>JSON object: tab id → item keys in the order the user dragged them. Items not listed follow, sorted by name. Empty = no manual order.</label>
+      <default></default>
+    </entry>
+
+    <!-- Appearance -->
+    <entry name="viewMode" type="String">
+      <label>Item layout: "grid" (icon grid), "list" or "tiles" (compact tiles).</label>
+      <default>grid</default>
+    </entry>
+    <entry name="iconSize" type="String">
+      <label>Icon size step for the current layout: "small", "medium", "large" or "huge" (mapped to Kirigami.Units.iconSizes per layout).</label>
+      <default>medium</default>
+    </entry>
+    <entry name="labelLines" type="Int">
+      <label>Maximum lines of the item name under a grid icon; longer names are elided.</label>
+      <default>2</default>
+      <min>1</min>
+      <max>3</max>
+    </entry>
+    <entry name="sortMode" type="String">
+      <label>Item order inside a tab: "manual" (drag order, then name), "name", "recent" (last run first), "mostUsed" (run count) or "kind". Pinned items come first when pinnedFirst is set.</label>
+      <default>manual</default>
+    </entry>
+    <entry name="pinnedFirst" type="Bool">
+      <label>Show pinned items before all others in every tab and sort mode.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showTabs" type="Bool">
+      <label>Show the group tab bar. When off, only the "All" view is shown.</label>
+      <default>true</default>
+    </entry>
+    <entry name="autoTabs" type="String">
+      <label>Automatic tabs: "folder" (one tab per watched folder, plus "Added files"), "kind" (one tab per file kind) or "none". Custom group tabs follow them.</label>
+      <default>folder</default>
+    </entry>
+    <entry name="showAllTab" type="Bool">
+      <label>Show the "All" tab first in the tab bar.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showFilterBar" type="Bool">
+      <label>Show the search/filter bar above the items. Typing on the widget focuses it even when hidden.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showHiddenItems" type="Bool">
+      <label>Also show items the user hid (greyed out), so they can be unhidden from the context menu.</label>
+      <default>false</default>
+    </entry>
+    <entry name="showRunningBadge" type="Bool">
+      <label>Show a running badge (with the count of running instances) on item icons.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showSafetyBadges" type="Bool">
+      <label>Show safety badges (writable root item, untrusted launcher, invalid or changed AppImage signature) on item icons. Launch-time checks run regardless.</label>
+      <default>true</default>
+    </entry>
+    <entry name="activation" type="String">
+      <label>How an item is launched by mouse: "system" (follow the Plasma single/double click setting), "single" or "double".</label>
+      <default>system</default>
+    </entry>
+    <entry name="panelIcon" type="String">
+      <label>Icon of the widget in a panel: an icon name or absolute file path. Empty = the Super Launchbox icon.</label>
+      <default></default>
+    </entry>
+    <entry name="panelBadge" type="Bool">
+      <label>In a panel, show the number of running items as a badge on the widget icon (Plasma 6.4 and later).</label>
+      <default>true</default>
+    </entry>
+    <entry name="closePopupOnLaunch" type="Bool">
+      <label>In a panel, close the popup after an item was launched (not after opening menus or flyouts).</label>
+      <default>true</default>
+    </entry>
+
+    <!-- Behaviour -->
+    <entry name="batchMode" type="String">
+      <label>Default for running several selected items: "parallel" or "sequential".</label>
+      <default>parallel</default>
+    </entry>
+    <entry name="batchStopOnFailure" type="Bool">
+      <label>Sequential batches: stop at the first item that fails.</label>
+      <default>true</default>
+    </entry>
+    <entry name="dropAction" type="String">
+      <label>What dropping files on the widget does: "ask" (menu), "link" (add in place to the added files), "copy" or "move" (into the folder named by dropFolderId).</label>
+      <default>ask</default>
+    </entry>
+    <entry name="dropFolderId" type="String">
+      <label>Id of the watched folder that "copy" and "move" drops go into. Empty or unknown = ask.</label>
+      <default></default>
+    </entry>
+
+    <!-- Logs -->
+    <entry name="logKeepRuns" type="Int">
+      <label>Log files kept per item (oldest deleted first; the log of a running item is never deleted).</label>
+      <default>10</default>
+      <min>1</min>
+      <max>200</max>
+    </entry>
+    <entry name="logRunCapMiB" type="Int">
+      <label>Maximum size of one run's log in MiB; above it the log is cut to its last MiB while the program runs.</label>
+      <default>10</default>
+      <min>1</min>
+      <max>1024</max>
+    </entry>
+    <entry name="logTotalCapMiB" type="Int">
+      <label>Maximum total size of this widget's logs in MiB; oldest logs of all items are deleted first.</label>
+      <default>100</default>
+      <min>10</min>
+      <max>102400</max>
+    </entry>
+    <entry name="finishedRunsKept" type="Int">
+      <label>Finished runs kept in the list of running and recent runs; older ones are dismissed (their logs stay).</label>
+      <default>50</default>
+      <min>5</min>
+      <max>200</max>
+    </entry>
+
+    <!-- History -->
+    <entry name="historyEnabled" type="Bool">
+      <label>Record finished runs (time, duration, exit code) for the history flyout, "recent" and "most used".</label>
+      <default>true</default>
+    </entry>
+    <entry name="historyStoreArgs" type="Bool">
+      <label>Include the command line of each run in the history.</label>
+      <default>true</default>
+    </entry>
+    <entry name="historyMaxRecords" type="Int">
+      <label>Runs kept in the history file; older records are removed (run counts in the statistics are kept).</label>
+      <default>5000</default>
+      <min>100</min>
+      <max>100000</max>
+    </entry>
+    <entry name="rememberPromptedArgs" type="Bool">
+      <label>Remember arguments typed at launch per item and offer them next time.</label>
+      <default>true</default>
+    </entry>
+
+    <!-- Integration -->
+    <entry name="krunnerEnabled" type="Bool">
+      <label>Offer this widget's items in KRunner while the widget is loaded.</label>
+      <default>true</default>
+    </entry>
+    <entry name="shortcutsEnabled" type="Bool">
+      <label>Register per-item global shortcuts (needs the optional shortcuts module).</label>
+      <default>true</default>
+    </entry>
+
+    <!-- Security -->
+    <entry name="appImageSignatureCheck" type="Bool">
+      <label>Check embedded AppImage signatures with gpg and warn when an item's signing key changes.</label>
+      <default>true</default>
+    </entry>
+    <entry name="allowPasswordlessSudo" type="Bool">
+      <label>Offer the administrator method "sudo without a password" (sudo -n). It needs the rule that Security → Passwordless sudo sets up, which also switches this on. Off by default: with that rule, other programs running as this user can start the approved programs as approved ("Only programs I approve") or any program ("Any program", or the rule for the whole account) as administrator without asking.</label>
+      <default>false</default>
+    </entry>
+
+  </group>
+</kcfg>

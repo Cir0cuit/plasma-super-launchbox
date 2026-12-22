@@ -1,0 +1,1 @@
+{"format":"superlaunchbox-sidecar","version":1,"generator":"Super Launchbox 1.0.0","items":{"backup.sh":{"name":"Backup","icon":"./icons/backup.png","pinned":true,"settings":{"runMode":"terminal","args":["--full"],"workingDir":"./data"}},"net/fix-dns.sh":{"rootSuggested":true,"settings":{"terminalHold":"keep"}}}}

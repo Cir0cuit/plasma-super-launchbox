@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Super Launchbox: let the active local user stop their own root runs (superlaunchbox-<user>-*.scope).
+//
+// Optional; installed from the Security page of the settings or by "install.sh --polkit-stop-rule".
+// It only lets the user stop .scope units whose name starts with the user's own prefix (systemd
+// sends SIGTERM, later SIGKILL). It does not cover "kill": polkit is not told which signal, so it
+// would let any program running as the user send any signal (SIGSTOP, SIGUSR1, SIGHUP …) to those
+// root programs; killing one at once still asks for the password. It never lets anyone start
+// anything, and it does nothing for services. Only root can create system units, so nobody else can
+// plant a matching name, and a user name never contains "-", so no user is a prefix of another.
+// Users whose name is not a plain unit-name word get "U<uid>" units; the upper-case U fails the
+// regex below, so this rule never matches them, and no other user's name can equal them.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units") return polkit.Result.NOT_HANDLED;
+    var verb = action.lookup("verb");
+    var unit = String(action.lookup("unit") || "");
+    if (verb === "stop" && subject.local && subject.active
+        && /^[a-z_][a-z0-9_]{0,31}$/.test(subject.user)
+        && unit.indexOf("superlaunchbox-" + subject.user + "-") === 0
+        && /\.scope$/.test(unit)) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

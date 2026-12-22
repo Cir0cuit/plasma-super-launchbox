@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Build tree
+/build/
+/build-*/
+
+# Generated translations (compiled from po/*.po at build time)
+/package/contents/locale/
+*.mo
+*.pot
+
+# Editors
+*.user
+.vscode/
+.idea/
