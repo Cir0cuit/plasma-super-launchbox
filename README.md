@@ -24,6 +24,10 @@ service that can restart by itself, or as administrator.
 
 Project page: https://cir0cuit.dev/super-launchbox
 
+Also on the [KDE Store](https://store.kde.org/p/2385090). *Get New Widgets…*
+installs only the widget from there; the system part still has to be built
+and installed once, as [Install](#install) describes.
+
 <p align="center"><img src="doc/grid.png" alt="Super Launchbox on the desktop: tabs named All, Scripts and Tools, a search bar, the note “1 running”, and twelve items shown as icons in two rows: scripts, the launchers Firefox ESR and VLC media player, and the AppImages Krita and VEIM. Convert Videos carries a blue play badge because it is running; Mount Network Share and Update System carry an orange lock badge because they run as administrator." width="720"></p>
 
 ## What it does
