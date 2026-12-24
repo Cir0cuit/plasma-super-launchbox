@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/KDE_Plasma-6.3%2B-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6.3 or newer">
   <img src="https://img.shields.io/badge/Qt-6.7%2B-41cd52?logo=qt&logoColor=white" alt="Qt 6.7 or newer">
   <img src="https://img.shields.io/badge/KDE_Frameworks-6.10%2B-1d99f3?logo=kde&logoColor=white" alt="KDE Frameworks 6.10 or newer">
-  <img src="https://img.shields.io/badge/version-1.0.0-informational" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-informational" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/licence-GPL--2.0--or--later-blue" alt="Licence GPL-2.0-or-later">
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform Linux">
   <img src="https://img.shields.io/badge/C%2B%2B20%20%2F%20QML-00599c?logo=cplusplus&logoColor=white" alt="Written in C++20 and QML">
