@@ -79,6 +79,7 @@ case "$mode" in
   exit2) exit 2 ;;
   exit3) exit 3 ;;
   exit7) exit 7 ;;
+  linker) echo 'slb-probe: symbol lookup error' >&2; exit 127 ;;
   crash) kill -KILL $$ ;;
   hang) exec sleep 30 ;;
   bigpng) cp "$d/big.png" "$out.png"; printf '{"v":1,"error":""}' > "$out.json"; exit 0 ;;
@@ -627,6 +628,28 @@ private Q_SLOTS:
         IconProvider p(m_cache, m_probe);
         QVERIFY(extract(p, info));
         QCOMPARE(probeCalls().size(), 3);
+    }
+
+    /// Exit code 127: the dynamic linker could not start the probe because a library changed. That
+    /// says nothing about the file, so a rebuilt probe gets another try after a restart.
+    void linkerFailureIsMemoryOnly()
+    {
+        const ItemInfo info = appImage(newFile());
+        const QString json = m_cache + u'/' + IconProvider::cacheKey(info) + u".json"_s;
+        setMode(u"linker"_s);
+        {
+            IconProvider p(m_cache, m_probe);
+            const ExtractedMeta *meta = extract(p, info);
+            QVERIFY(meta);
+            QCOMPARE(meta->error, u"bad-output"_s);
+            QVERIFY(!QFile::exists(json));
+        }
+        setMode(u"success"_s);
+        IconProvider p(m_cache, m_probe);
+        const ExtractedMeta *meta = extract(p, info);
+        QVERIFY(meta);
+        QCOMPARE(meta->error, QString());
+        QVERIFY(QFile::exists(json));
     }
 
     void missingProbeIsMemoryOnly()

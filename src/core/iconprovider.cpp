@@ -274,7 +274,8 @@ bool replaceFile(const QString &from, const QString &to)
 }
 
 /// Maps the probe's result, validates its output and publishes the entry (.json last;
-/// none after a timeout, which says something about this moment and not about the file).
+/// none after a timeout or when the dynamic linker could not start the probe (exit code 127, a
+/// library changed), which say something about this moment and not about the file).
 ExtractedMeta publish(const QString &cacheDir, const QString &key, const QString &outBase, const ItemInfo &info, const ProbeOutcome &run)
 {
     QJsonObject probe;
@@ -338,7 +339,7 @@ ExtractedMeta publish(const QString &cacheDir, const QString &key, const QString
     entry.insert(u"error"_s, error);
     entry.insert(u"icon"_s, icon);
     entry.insert(u"desktop"_s, desktopOk);
-    if (!run.timedOut && !writeFileAtomic(cacheDir + u'/' + key + u".json"_s, QJsonDocument(entry).toJson(QJsonDocument::Compact), 0600)) {
+    if (!run.timedOut && run.exitCode != 127 && !writeFileAtomic(cacheDir + u'/' + key + u".json"_s, QJsonDocument(entry).toJson(QJsonDocument::Compact), 0600)) {
         qCWarning(SLB_LOG) << "IconProvider: could not write the cache entry" << key;
     }
     removeTemps(cacheDir, key);

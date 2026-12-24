@@ -9,7 +9,7 @@
 //    disk hit (<key>.json valid for the identity and kExtractorVersion) → no probe; miss → at most
 //    2 probe processes at a time, 10 s timeout, minimal environment, output validated before
 //    publishing (PNG ≤ 1 MiB and ≤ 256×256 by header, .desktop ≤ 64 KiB), negative results cached
-//    too (except "no-probe" and "timeout", memory only; "unsupported-compression" until unsquashfs
+//    too (except "no-probe", "timeout" and a probe the dynamic linker could not start, memory only; "unsupported-compression" until unsquashfs
 //    is installed). Pruning once per process 120 s after the first request.
 //  * cacheKey = sha1(canonicalPath \0 size \0 mtimeNs \0 inode), lower-case hex.
 //  * iconSource(): override icon → extracted icon → metadata icon (Flatpak app id first) →
