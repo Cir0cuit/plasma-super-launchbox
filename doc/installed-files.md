@@ -3,21 +3,16 @@
 
 Super Launchbox is a widget for the KDE Plasma 6 desktop that shows the
 scripts and programs in your folders as icons and runs each one in the way
-you choose. It consists of the widget, which belongs to your user, and a
-compiled system part, which is installed as root. This page lists what the
-installer and the widget put on your computer and where, says why root is
-needed, and describes what `uninstall.sh` removes, asks and keeps.
+you choose. It consists of the widget and its compiled modules, which belong
+to your user, and helper programs, which are installed as root. This page
+lists what the installer and the widget put on your computer and where, says
+why root is needed, and describes what `uninstall.sh` removes, asks and keeps.
 
 ## Installed as root
 
 Everything that `install.sh` puts into these places has `superlaunchbox` in
 its file name or path.
 
-- The QML modules, which are the compiled code that the widget loads, as
-  the folder `io/github/cir0cuit/superlaunchbox` in Qt's QML folder:
-  `/usr/lib64/qt6/qml` on Fedora, `/usr/lib/qt6/qml` on Arch Linux, and on
-  Debian / Ubuntu a folder named after the processor type, such as
-  `/usr/lib/x86_64-linux-gnu/qt6/qml` on a 64-bit PC.
 - The helper programs, in `/usr/local/libexec/superlaunchbox` (where
   `/usr/local` is a link, in the folder it points to):
   - `slb-root-helper` starts programs as administrator.
@@ -27,8 +22,6 @@ its file name or path.
     rules for that, and the optional rule that lets you stop administrator
     programs without a password (the stop rule).
   - `slb-run` runs a program inside a terminal window.
-  - `slb-probe` reads icons and details from AppImages and Windows
-    programs, and the signatures of AppImages.
 - The actions for polkit, the system service that asks for the
   administrator password: `io.github.cir0cuit.superlaunchbox.policy` and
   `io.github.cir0cuit.superlaunchbox.sudoers.policy`, in
@@ -39,8 +32,6 @@ its file name or path.
 
 ## Why root is needed
 
-- The compiled QML modules have to be in Qt's QML folder for Plasma to find
-  them, and that folder belongs to root.
 - The helper that runs programs as administrator must be owned by root and
   writable by nobody else; otherwise anything that runs as you could replace
   it. The polkit actions name its exact path.
@@ -50,8 +41,19 @@ its file name or path.
 
 - The widget, in
   `~/.local/share/plasma/plasmoids/io.github.cir0cuit.superlaunchbox`.
+- The compiled code that the widget loads, in
+  `~/.local/share/superlaunchbox/modules`:
+  - `builds` holds the QML modules and `slb-probe`, a program that reads
+    icons and details from AppImages and Windows programs, and the
+    signatures of AppImages. The build in use and the one before it are kept.
+  - `source` is a copy of the source they are compiled from.
+  - `status.ini` says which build the widget loads, and `rebuild.log` is the
+    log of the last build.
+- The service that compiles this code again after an upgrade of Qt or the KDE
+  libraries, `superlaunchbox-rebuild.service` in `~/.config/systemd/user`. It
+  runs when Plasma starts, and ends at once when nothing has changed.
 - The switch that turns the KRunner plugin on, in `~/.config/krunnerrc`.
-- The folder `build` in the source folder, with the compiled files.
+- The folder `build` in the source folder, with the compiled helper programs.
   `uninstall.sh` reads there what was installed and where, so keep it until
   you have uninstalled.
 
@@ -116,14 +118,14 @@ systemctl --user restart plasma-plasmashell.service
 Run the script as your normal user; it asks for the password itself. It
 removes:
 
-- the widget, the KRunner switch and the *Show Advanced Settings* file of
-  your user;
+- the widget, its compiled modules with the service that rebuilds them, the
+  KRunner switch and the *Show Advanced Settings* file of your user;
 - as root, everything listed under [Installed as root](#installed-as-root),
   the protected copies and the optional stop rule;
 - as root, passwordless sudo *Only for Super Launchbox* for every account,
   with the choices and the lists of approved programs.
 
-If the system part could not be removed completely, for example because the
+If the files installed as root could not be removed completely, for example because the
 password was refused, the script says that it is still installed and ends
 with an error. Run it again.
 

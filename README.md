@@ -25,8 +25,8 @@ service that can restart by itself, or as administrator.
 Project page: https://cir0cuit.dev/super-launchbox
 
 Also on the [KDE Store](https://store.kde.org/p/2385090). *Get New Widgets…*
-installs only the widget from there; the system part still has to be built
-and installed once, as [Install](#install) describes.
+installs only the widget from there; its compiled part comes from
+`install.sh`, as [Install](#install) describes.
 
 <p align="center"><img src="doc/grid.png" alt="Super Launchbox on the desktop: tabs named All, Scripts and Tools, a search bar, the note “1 running”, and twelve items shown as icons in two rows: scripts, the launchers Firefox ESR and VLC media player, and the AppImages Krita and VEIM. Convert Videos carries a blue play badge because it is running; Mount Network Share and Update System carry an orange lock badge because they run as administrator." width="720"></p>
 
@@ -149,12 +149,12 @@ in the guide lists these and the small tools that single features use.
 
 ## Install
 
-Super Launchbox has two parts: the widget itself, and a compiled system part
-that has to be installed as root, because Plasma finds it only in a system
-folder and because the helper that starts programs as administrator must
-belong to root. The steps below install both;
-[Installed files and uninstalling](doc/installed-files.md) lists what goes
-where.
+Super Launchbox consists of the widget, compiled modules that the widget
+loads, and helper programs. The widget and the modules are installed in your
+home folder. The helper programs are installed as root, because the one that
+starts programs as administrator must belong to root. The steps below install
+everything; [Installed files and uninstalling](doc/installed-files.md) lists
+what goes where.
 
 ### 1. Install the build tools and libraries
 
@@ -202,13 +202,15 @@ cd plasma-super-launchbox
 ```
 
 Run `install.sh` as your normal user, not as root. It builds everything,
-asks once for a password to install the system part (sudo asks for yours;
+asks once for a password to install the helper programs (sudo asks for yours;
 on a system without sudo, su asks for the root password), and installs the
-widget for you.
+widget for you. Every user of the computer who wants the widget runs it;
+users who are not administrators can do so once an administrator has installed
+the same version.
 
 ### 3. Restart Plasma
 
-Plasma loads the new system part after a restart of the desktop shell:
+Plasma loads the new version after a restart of the desktop shell:
 
 ```bash
 systemctl --user restart plasma-plasmashell.service
@@ -235,11 +237,30 @@ git pull
 systemctl --user restart plasma-plasmashell.service
 ```
 
+### After a system upgrade
+
+The compiled modules have to match the Qt and KDE libraries of the system.
+Super Launchbox takes care of that: at login it checks whether an upgrade has
+changed them, and compiles the modules again in the background if so. This
+takes a few minutes, uses the packages of step 1 and asks for no password. The
+widget usually keeps working meanwhile; if the old modules cannot be loaded any
+more, it shows "Rebuilding for this system…" until the new ones are ready.
+Keep the packages of step 1 installed. The source folder is not needed for
+this.
+
+Version 1.0.0 does not do this yet. Update it once as described under
+[Updating](#updating); this removes the modules that version 1.0.0 installed
+for the whole computer, so every user of the widget has to run `./install.sh`.
+
+If the panels and the wallpaper are gone after an upgrade, see
+[The desktop does not start](doc/troubleshooting.md#the-desktop-does-not-start).
+
 ### Installing from the KDE Store
 
-*Get New Widgets…* in Plasma installs only the widget, not the system part.
-The widget then shows "Super Launchbox needs its system components", with a
-button that opens these steps, until steps 1 to 3 above have been done once.
+*Get New Widgets…* in Plasma installs only the widget, not the compiled
+modules and the helper programs. The widget then shows "Super Launchbox needs
+its system components", with a button that opens these steps, until you have
+followed steps 1 to 3 above.
 
 ## Uninstall
 
@@ -274,14 +295,16 @@ Super Launchbox was written with an AI coding agent, Claude Code, doing the
 implementation, under human direction and review. Here is what was checked
 and what was not, so that you can judge it for yourself.
 
-- **Automated tests.** The source has 119 tests: of the C++ parts, with
+- **Automated tests.** The source comes with tests of the C++ parts, with
   stand-ins for systemd, polkit, sudo and the terminal programs; of the
-  interface; of `install.sh` and `uninstall.sh`; and of the readers for
-  AppImages, Windows programs and archives, which are also fed damaged
-  files. All of them pass.
+  interface; of `install.sh`, `uninstall.sh` and the script that rebuilds the
+  modules; and of the readers for AppImages, Windows programs and archives,
+  which are also fed damaged files. All of them pass.
 - **Installation.** The steps under [Install](#install), a second run of
   `install.sh` and `uninstall.sh` were run on freshly set up systems with
   Fedora 44, Debian 13, Ubuntu 26.04 and 26.10, and Arch Linux.
+  The rebuild after a system upgrade was tried on Fedora 45 with a real
+  upgrade and downgrade of Qt and the KDE libraries.
 - **On real desktops.** The widget has been installed and run on desktops
   with Fedora 45 (Plasma 6.8) and Debian (Plasma 6.7), both on Wayland, and
   with Arch Linux.
