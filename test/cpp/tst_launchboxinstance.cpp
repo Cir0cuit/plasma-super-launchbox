@@ -541,13 +541,17 @@ private Q_SLOTS:
         const auto scanned = [](const LaunchboxInstance &i) {
             return !i.scanning() && i.model()->rowCount() == 2;
         };
+        const auto savedTab = [&token, this]() { // "" until the file has been written
+            const std::optional<QJsonDocument> ui = readJsonFile(m_paths.uiStateFile(token));
+            return ui ? ui->object().value(QStringLiteral("currentTab")).toString() : QString();
+        };
         for (const QString &tab : {QStringLiteral("folder:00000001"), QStringLiteral("folder:00000002")}) {
             {
                 auto inst = makeInstance(token, configure);
                 QTRY_VERIFY(scanned(*inst));
                 inst->setCurrentTab(tab);
                 QCOMPARE(inst->currentTab(), tab);
-                QTRY_COMPARE(readJsonFile(m_paths.uiStateFile(token))->object().value(QStringLiteral("currentTab")).toString(), tab);
+                QTRY_COMPARE(savedTab(), tab);
             }
             auto again = makeInstance(token, configure);
             QCOMPARE(again->currentTab(), tab);
@@ -555,7 +559,7 @@ private Q_SLOTS:
             QTest::qWait(100); // the coalesced signals and the ui.json write
             QCOMPARE(again->currentTab(), tab);
             QCOMPARE(again->items()->tabId(), tab);
-            QCOMPARE(readJsonFile(m_paths.uiStateFile(token))->object().value(QStringLiteral("currentTab")).toString(), tab);
+            QCOMPARE(savedTab(), tab);
         }
     }
 

@@ -2466,6 +2466,14 @@ exec "$@"
                             .toUtf8(),
                         0644);
         writeFileAtomic(cfg + QStringLiteral("/mimeapps.list"), "[Default Applications]\nx-scheme-handler/https=slb-fake-open.desktop\n", 0644);
+        // KService of KF 6.13 (Debian 13) finds desktop files only through an applications menu.
+        QDir().mkpath(cfg + QStringLiteral("/menus"));
+        writeFileAtomic(cfg + QStringLiteral("/menus/") + qEnvironmentVariable("XDG_MENU_PREFIX") + QStringLiteral("applications.menu"),
+                        "<!DOCTYPE Menu PUBLIC \"-//freedesktop//DTD Menu 1.0//EN\"\n"
+                        " \"http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd\">\n"
+                        "<Menu>\n <Name>Applications</Name>\n <DefaultAppDirs/>\n <DefaultDirectoryDirs/>\n"
+                        " <Include><All/></Include>\n</Menu>\n",
+                        0644);
         const QString path = rig.tree.write(QStringLiteral("apps/site.desktop"),
                                             Test::desktopFile({{QStringLiteral("Type"), QStringLiteral("Link")},
                                                                {QStringLiteral("Name"), QStringLiteral("Site")},
