@@ -237,6 +237,8 @@ git pull
 systemctl --user restart plasma-plasmashell.service
 ```
 
+If you no longer have the source folder, follow steps 2 and 3 above again.
+
 ### After a system upgrade
 
 The compiled modules have to match the Qt and KDE libraries of the system.
