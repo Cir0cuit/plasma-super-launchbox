@@ -242,6 +242,9 @@ RowLayout {
     PlasmaExtras.SearchField {
         id: searchField
         objectName: "searchField"
+        // LaunchboxView handles Ctrl+F, also while this field is hidden. Up to Plasma 6.3 the field's own
+        // shortcut takes the key even then, and nothing happens.
+        focusSequence: ""
         visible: filterBar.searchVisible
         placeholderText: i18ndc(K.domain, "@info:placeholder", "Search…")
         text: filterBar.instance.items.filterText
