@@ -9,8 +9,10 @@
   <img src="https://img.shields.io/badge/KDE_Plasma-6.3%2B-1d99f3?logo=kde&logoColor=white" alt="KDE Plasma 6.3 or newer">
   <img src="https://img.shields.io/badge/Qt-6.7%2B-41cd52?logo=qt&logoColor=white" alt="Qt 6.7 or newer">
   <img src="https://img.shields.io/badge/KDE_Frameworks-6.10%2B-1d99f3?logo=kde&logoColor=white" alt="KDE Frameworks 6.10 or newer">
-  <img src="https://img.shields.io/badge/version-1.1.1-informational" alt="Version 1.1.1">
-  <img src="https://img.shields.io/badge/licence-GPL--2.0--or--later-blue" alt="Licence GPL-2.0-or-later">
+  <img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FCir0cuit%2Fplasma-super-launchbox%2Fmain%2Fpackage%2Fmetadata.json&query=%24.KPlugin.Version&label=version&color=informational" alt="Current version">
+  <a href="https://github.com/Cir0cuit/plasma-super-launchbox/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Cir0cuit/plasma-super-launchbox/build.yml?branch=main&event=push&label=build&logo=github&logoColor=white" alt="Build status"></a>
+  <a href="https://store.kde.org/p/2385090"><img src="https://img.shields.io/badge/KDE_Store-Super_Launchbox-1d99f3?logo=kde&logoColor=white" alt="Super Launchbox on the KDE Store"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--2.0--or--later-blue" alt="Licence GPL-2.0-or-later"></a>
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey?logo=linux&logoColor=white" alt="Platform Linux">
   <img src="https://img.shields.io/badge/C%2B%2B20%20%2F%20QML-00599c?logo=cplusplus&logoColor=white" alt="Written in C++20 and QML">
 </p>
