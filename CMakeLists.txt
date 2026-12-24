@@ -133,6 +133,7 @@ endif()
 slb_list_files(
     ${PROJECT_SOURCE_DIR}/CMakeLists.txt
     ${PROJECT_SOURCE_DIR}/.gitignore
+    ${PROJECT_SOURCE_DIR}/.github/workflows/build.yml
     ${PROJECT_SOURCE_DIR}/LICENSE
     ${PROJECT_SOURCE_DIR}/install.sh
     ${PROJECT_SOURCE_DIR}/uninstall.sh

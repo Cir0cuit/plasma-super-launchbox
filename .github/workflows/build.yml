@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Builds Super Launchbox and runs its tests against current Plasma libraries. The weekly run is there
+# to notice an incompatible release of Qt, KDE Frameworks or Plasma without waiting for a commit: Arch
+# gets the stable releases first, Fedora Rawhide carries the Plasma betas. Debian 13 has the oldest
+# supported versions.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'doc/**', 'LICENSE']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'doc/**', 'LICENSE']
+  schedule:
+    - cron: '43 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Arch
+            image: docker.io/library/archlinux:latest
+            prepare: pacman -Syu --noconfirm
+            extra: pacman -S --needed --noconfirm git dbus python binutils diffutils libplasma kirigami shellcheck ttf-dejavu nodejs squashfs-tools
+          - name: Fedora Rawhide
+            image: registry.fedoraproject.org/fedora:rawhide
+            prepare: dnf install -y gawk
+            extra: >-
+              dnf install -y git util-linux dbus-daemon python3 binutils diffutils libplasma kf6-kirigami
+              ShellCheck dejavu-sans-fonts nodejs squashfs-tools
+          - name: Debian 13
+            image: docker.io/library/debian:trixie
+            prepare: apt-get update
+            extra: >-
+              apt-get install -y git dbus-daemon python3 binutils diffutils shellcheck
+              fonts-dejavu-core nodejs squashfs-tools
+              qml6-module-org-kde-kirigami plasma-workspace
+    container: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Prepare the package manager
+        run: ${{ matrix.prepare }}
+      - name: Install the tools of the tests
+        run: ${{ matrix.extra }}
+      - uses: actions/checkout@v7
+      # The command users get, without its questions.
+      - name: Install the build packages
+        run: |
+          command=$(bash src/scripts/slb-rebuild --deps)
+          command=${command#sudo }
+          case "$command" in
+            *pacman*) command="$command --noconfirm" ;;
+            *) command="$command -y" ;;
+          esac
+          sh -c "$command"
+      # The tests refuse to run as root, and in a folder that everybody may write to. runuser, because sudo
+      # tells the root helper under test (SUDO_UID) that root has started it.
+      - name: Hand the source to a user
+        run: |
+          useradd -m tester
+          cp -r . /home/tester/source
+          chown -R tester: /home/tester
+      - name: Configure
+        run: runuser -u tester -- env HOME=/home/tester cmake -S /home/tester/source -B /home/tester/source/build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
+      - name: Both modules are configured
+        run: |
+          for module in core shortcuts; do
+            grep -q "slb_${module}/fast:" /home/tester/source/build/Makefile || { echo "::error::the .${module} module is not built"; exit 1; }
+          done
+      - name: Build
+        run: runuser -u tester -- env HOME=/home/tester cmake --build /home/tester/source/build -j"$(nproc)"
+      # A few tests wait for other programs for a limited time and can miss it on a busy machine.
+      - name: Test
+        run: runuser -u tester -- env HOME=/home/tester ctest --test-dir /home/tester/source/build --output-on-failure -j2 --repeat until-pass:3
+
+  # GitHub switches scheduled workflows off after 60 days without a commit; enabling the workflow
+  # again resets that.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/build.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
