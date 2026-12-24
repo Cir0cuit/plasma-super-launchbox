@@ -417,6 +417,20 @@ TestCase {
         return view;
     }
 
+    // Modules of version 1.0.0 do not rebuild themselves: a note says so until it is closed.
+    function test_outdatedModules() {
+        const view = makeView();
+        const message = findChild(view, "outdatedMessage");
+        verify(!message.visible);
+        view.modulesOutdated = true;
+        verify(message.visible);
+        verify(/git pull.*install\.sh/.test(message.text), message.text);
+        compare(message.actions.length, 1);
+        message.visible = false; // what the close button does
+        waitForRendering(view);
+        verify(!message.visible);
+    }
+
     function test_batchBar() {
         // The bar shows the flow's session state, which follows the settings (the bar does not
         // overwrite the flow's bindings to cfg at load).

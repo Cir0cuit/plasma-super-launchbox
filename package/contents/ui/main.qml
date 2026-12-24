@@ -129,7 +129,8 @@ PlasmoidItem {
             if (root.backendOk) {
                 // From services itself: this runs as soon as backendOk changes, before every binding has followed.
                 const services = root.services;
-                setSource("LaunchboxView.qml", { instance: services.instance, flow: services.flow, plasmoidItem: root });
+                setSource("LaunchboxView.qml", { instance: services.instance, flow: services.flow, plasmoidItem: root,
+                                                    modulesOutdated: services.modulesOutdated });
             } else {
                 source = "";
                 sourceComponent = placeholderComponent;

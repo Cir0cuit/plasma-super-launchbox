@@ -2,8 +2,8 @@
 //
 // LaunchboxView — the full representation.
 //
-// One column that fills the representation: a read-only warning (newer configuration) and an error
-// line (both single lines, the only banners of the widget), the group tabs (shown when there is
+// One column that fills the representation: a read-only warning (newer configuration), an error line
+// and a note about modules of version 1.0.0 (the only banners of the widget), the group tabs (shown when there is
 // more than one tab), the filter bar (search field and/or chips), the item area (takes all
 // remaining height; the only scrolling element) and the batch bar (two or more selected). When the
 // tabs are shown and the search field is not, the chips move to the right end of the tab row, so no
@@ -32,6 +32,8 @@ FocusScope {
     required property var instance
     required property var flow
     required property var plasmoidItem
+    /// The compiled modules are of version 1.0.0 (Services.modulesOutdated).
+    property bool modulesOutdated: false
 
     property var cfg: Plasmoid.configuration ?? ({})
     property bool immutable: Plasmoid.immutable === true
@@ -165,6 +167,23 @@ FocusScope {
                     visible = Qt.binding(() => fileErrorMessage.currentText !== "");
                 }
             }
+        }
+
+        Kirigami.InlineMessage {
+            objectName: "outdatedMessage"
+            // Closing hides it until Plasma starts again: it matters until the commands have been run.
+            visible: launchboxView.modulesOutdated
+            type: Kirigami.MessageType.Information
+            text: i18nd(K.domain, "The compiled part of Super Launchbox is still version 1.0.0, which can stop working after a system upgrade. Run “git pull” and “./install.sh” once in its source folder, then restart Plasma. From then on it adapts to upgrades by itself.")
+            showCloseButton: true
+            Layout.fillWidth: true
+            actions: [
+                Kirigami.Action {
+                    icon.name: "internet-services"
+                    text: i18ndc(K.domain, "@action:button", "Open the Steps")
+                    onTriggered: Qt.openUrlExternally("https://github.com/Cir0cuit/plasma-super-launchbox#updating")
+                }
+            ]
         }
 
         GroupTabs {

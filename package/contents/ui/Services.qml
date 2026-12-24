@@ -26,6 +26,9 @@ Item {
     required property var backend                      // the BackendLoader, also set there
     readonly property alias instance: instance
     readonly property alias flow: flow
+    /// Version 1.0.0 of the modules has no service that compiles them again after a system upgrade, and an
+    /// update of the widget from the KDE Store does not replace them.
+    readonly property bool modulesOutdated: ModuleInfo.version === "1.0.0"
 
     LaunchboxInstance {
         id: instance
