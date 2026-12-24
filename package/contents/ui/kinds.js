@@ -9,6 +9,9 @@
 // the view. `domain` is the only place the translation domain is spelled.
 .pragma library
 
+/// The version of the compiled modules this package was written for: SLB_API_VERSION in CMakeLists.txt.
+var moduleApiVersion = 1;
+
 var domain = "plasma_applet_io.github.cir0cuit.superlaunchbox"; // the only place the domain is spelled
 
 function I18N_NOOP(text) {

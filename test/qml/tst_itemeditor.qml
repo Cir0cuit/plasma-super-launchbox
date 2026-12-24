@@ -1034,6 +1034,15 @@ TestCase {
         verify(hint.text.indexOf("installed without its optional shortcuts part") !== -1);
         verify(!remove.visible, "nothing to remove");
         editor.moduleBuilt = true;
+        editor.moduleBroken = true;
+        verify(hint.visible);
+        verify(!field.enabled);
+        verify(/cannot be loaded/.test(hint.text), hint.text);
+        // Switched on in the settings page but not saved yet: the module is not expected to be loaded.
+        t.win.shortcutsApplied = false;
+        tryVerify(() => !editor.moduleBroken);
+        verify(field.enabled);
+        t.win.shortcutsApplied = true;
         t.win.shortcutsEnabled = false;
         verify(!field.enabled);
         compare(hint.text, "Global shortcuts are turned off in the settings.");

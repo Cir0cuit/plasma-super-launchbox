@@ -52,7 +52,9 @@ fail() {
 tree=$base/tree
 stubs=$base/stubs
 log=$base/cmake.log
-mkdir -p "$tree/src/common" "$tree/package" "$stubs"
+mkdir -p "$tree/src/common" "$tree/src/scripts" "$tree/package" "$stubs" "$base/home"
+# The modules have a script and a test of their own (tst_rebuild).
+printf '#!/bin/bash\nexit 0\n' >"$tree/src/scripts/slb-rebuild"
 cp "$src/install.sh" "$tree/install.sh"
 printf 'project(x)\n' >"$tree/CMakeLists.txt"
 printf 'struct T { int a; };\n' >"$tree/src/common/toolinfo.h"
@@ -98,7 +100,7 @@ chmod +x "$stubs"/*
 # Starts install.sh in the scratch tree, with the stubs first in PATH.
 start_install() {
     : >"$log"
-    (cd "$tree" && export STUB_LOG="$log" PATH="${run_path:-$stubs:$PATH}" \
+    (cd "$tree" && export STUB_LOG="$log" HOME="$base/home" XDG_DATA_HOME="$base/home/data" XDG_CONFIG_HOME="$base/home/config" PATH="${run_path:-$stubs:$PATH}" \
         && [ "$(command -v sudo)" = "$stubs/sudo" ] && bash ./install.sh >"$base/out.txt" 2>&1)
 }
 
@@ -308,7 +310,7 @@ fi
 current="no msgfmt"
 rm -f "$stubs/msgfmt"
 mkdir "$base/tools"
-for tool in awk basename bash cat dirname find grep head id mkdir nproc readlink rm sed sh sha256sum sort stat touch tr xargs; do
+for tool in awk basename bash cat dirname find grep head id mkdir nproc readlink rm sed sh sha256sum sort stat touch tr uname xargs; do
     ln -s "$(command -v "$tool")" "$base/tools/$tool"
 done
 run_path="$stubs:$base/tools"

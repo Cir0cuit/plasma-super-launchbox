@@ -717,7 +717,6 @@ TestCase {
     function test_registersWithFlow() {
         const view = makeView();
         compare(launchFlow.view, view);
-        compare(view.expectedApiVersion, 1);
     }
 
 

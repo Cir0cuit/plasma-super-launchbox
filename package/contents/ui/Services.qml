@@ -9,10 +9,10 @@
 // closed, because KRunner, global shortcuts and notifications launch through the instance with no
 // view. The current tab is the instance's (ui.json) and is not bound here.
 //
-// apiOk: the core module's API version equals the one this package was written for (keep it equal
-// to LaunchboxView.expectedApiVersion). When the shortcuts bridge is not active (module not built
-// or shortcutsEnabled off), every shortcut entry is reported as "unavailable"; the editor derives
-// the reason itself.
+// main.qml loads this file only after BackendLoader has loaded the core module and found it to be of
+// the right version. When the shortcuts bridge is not there (module not built or not loadable, or
+// shortcutsEnabled off), every shortcut entry is reported as "unavailable"; the editor derives the
+// reason itself.
 
 import QtQuick
 import org.kde.plasma.plasmoid
@@ -23,8 +23,7 @@ Item {
     id: services
 
     required property var plasmoidItem                 // set by main.qml's setSource
-    readonly property int expectedApiVersion: 1
-    readonly property bool apiOk: ModuleInfo.apiVersion === expectedApiVersion
+    required property var backend                      // the BackendLoader, also set there
     readonly property alias instance: instance
     readonly property alias flow: flow
 
@@ -60,16 +59,10 @@ Item {
         appImageSignatureCheck: Plasmoid.configuration.appImageSignatureCheck
         allowPasswordlessSudo: Plasmoid.configuration.allowPasswordlessSudo
         viewingRunId: flow.viewingRunId
+        pendingRemoval: services.plasmoidItem.removing === true              // main.qml has watched it from the start
         onConfigWriteRequested: (key, value) => Plasmoid.configuration[key] = value
         onShortcutEntriesChanged: services.reportShortcutsUnavailable()
         onReadyChanged: services.reportShortcutsUnavailable()
-    }
-
-    Connections {
-        target: Plasmoid
-        function onDestroyedChanged(destroyed) {
-            instance.pendingRemoval = destroyed;
-        }
     }
 
     LaunchFlow {
@@ -91,6 +84,7 @@ Item {
             services.updateShortcuts();
         }
         onActiveChanged: services.reportShortcutsUnavailable()
+        onStatusChanged: services.reportShortcutsUnavailable()
     }
 
     /// Switching the option off frees the keys: the bridge unregisters its actions as for a removed
@@ -100,12 +94,21 @@ Item {
         if (!shortcutsWanted && shortcutsLoader.item) {
             shortcutsLoader.item.removalPending = true;
         }
-        shortcutsLoader.active = shortcutsWanted;
+        let loadable = shortcutsWanted;
+        if (shortcutsWanted && !shortcutsLoader.active) {
+            const error = backend.load("shortcuts");
+            if (error !== "") {
+                console.warn("Super Launchbox: the shortcuts module cannot be loaded:", error);
+                loadable = false;
+            }
+        }
+        shortcutsLoader.active = loadable;
+        reportShortcutsUnavailable();
     }
 
     /// Without the bridge every shortcut entry is "unavailable".
     function reportShortcutsUnavailable() {
-        if (shortcutsLoader.active || !instance.ready) {
+        if ((shortcutsLoader.active && shortcutsLoader.status !== Loader.Error) || !instance.ready) {
             return;
         }
         const states = {};

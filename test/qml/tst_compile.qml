@@ -26,6 +26,7 @@ TestCase {
         return [
             "config/config.qml",
             "ui/main.qml",
+            "ui/BackendLoader.qml",
             "ui/LaunchboxView.qml",
             "ui/Services.qml",
             "ui/LaunchFlow.qml",
@@ -84,6 +85,7 @@ TestCase {
             "ui/config/ConfigAppearance.qml",
             "ui/config/ConfigSecurity.qml",
             "ui/config/ConfigIntegration.qml",
+            "ui/config/ConfigUnavailable.qml",
             "ui/config/FolderSheet.qml",
             "ui/config/PresetSheet.qml",
             "ui/config/ExtensionSheet.qml",

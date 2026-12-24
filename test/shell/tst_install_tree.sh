@@ -345,7 +345,7 @@ fi
 # 4. shellcheck
 # ---------------------------------------------------------------------------
 if command -v shellcheck >/dev/null 2>&1; then
-    (cd "$src" && shellcheck install.sh uninstall.sh po/Messages.sh test/shell/tst_install_tree.sh \
+    (cd "$src" && shellcheck install.sh uninstall.sh src/scripts/slb-rebuild po/Messages.sh test/shell/tst_install_tree.sh \
         test/manual/make-samples.sh) || fail "shellcheck"
 else
     echo "note: shellcheck not found - lint skipped"

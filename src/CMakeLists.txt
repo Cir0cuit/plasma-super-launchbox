@@ -17,6 +17,8 @@
 #   slb-sudoers-test  program    the same, built for non-root tests, never installed (and -find-test)
 #   slb_core          QML module io.github.cir0cuit.superlaunchbox.core
 #   slb_shortcuts     QML module io.github.cir0cuit.superlaunchbox.shortcuts (only with KGlobalAccel)
+# SLB_BUILD_MODULES: slb_formats, slb-probe, slb_core, slb_shortcuts. SLB_BUILD_HELPERS: the root
+# helper, the sudoers tools and slb-run. slb_safety and slb_sudoers belong to both.
 #   slb_core_test, slb_shortcuts_test   the same sources as static libraries with SLB_TESTING, for QtTest
 #
 # Every source is named once, in the lists below (no globbing; check_sources compares them with
@@ -111,6 +113,7 @@ set(SLB_SHORTCUTS_HEADERS shortcuts/shortcutmanager.h)
 set(SLB_SHORTCUTS_FILES shortcutmanager.cpp)
 
 set(SLB_RUN_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/scripts/slb-run)
+set(SLB_REBUILD_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/scripts/slb-rebuild) # started from the source folder, not installed by CMake
 
 # Every repository file of src/ for check_sources.
 foreach(h ${SLB_COMMON_HEADERS} ${SLB_SAFETY_HEADERS} ${SLB_FORMATS_HEADERS} ${SLB_HELPER_HEADERS} ${SLB_SUDOERS_HEADERS} ${SLB_CORE_HEADERS} ${SLB_SHORTCUTS_HEADERS})
@@ -123,7 +126,7 @@ foreach(pair "safety;${SLB_SAFETY_FILES}" "formats;${SLB_FORMATS_FILES}" "probe;
         slb_list_files(${CMAKE_CURRENT_SOURCE_DIR}/${dir}/${f})
     endforeach()
 endforeach()
-slb_list_files(${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt ${SLB_RUN_SCRIPT})
+slb_list_files(${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt ${SLB_RUN_SCRIPT} ${SLB_REBUILD_SCRIPT})
 
 list(TRANSFORM SLB_COMMON_HEADERS PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 list(TRANSFORM SLB_SAFETY_HEADERS PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
@@ -142,6 +145,8 @@ if(KF6GlobalAccel_FOUND)
     list(APPEND SLB_BUILT_MODULES "shortcuts")
 else()
     set(SLB_BUILD_SHORTCUTS OFF)
+endif()
+if(SLB_BUILD_MODULES AND NOT SLB_BUILD_SHORTCUTS)
     message(WARNING "KGlobalAccel development files not found - per-item global shortcuts are disabled. "
                     "Install kf6-kglobalaccel-devel / libkf6globalaccel-dev / kglobalaccel.")
 endif()
@@ -167,7 +172,9 @@ target_compile_definitions(slb_common INTERFACE
     SLB_SUDOERS_POLICY_FILE="${SLB_SUDOERS_POLICY_FILE}"
     SLB_BUILT_MODULES="${SLB_BUILT_MODULES_CSV}"
 )
-target_link_libraries(slb_common INTERFACE Qt6::Core)
+if(SLB_BUILD_MODULES)
+    target_link_libraries(slb_common INTERFACE Qt6::Core)
+endif()
 
 # Hardening for the code that runs as root or parses hostile input. _FORTIFY_SOURCE needs an
 # optimising build (glibc warns otherwise), so it is only added for the optimising configurations.
@@ -186,12 +193,14 @@ target_compile_options(slb_safety PRIVATE -Wall -Wextra -Wconversion ${SLB_HARDE
 # ---------------------------------------------------------------------------
 # slb_formats: QtCore + zlib + liblzma + libzstd
 # ---------------------------------------------------------------------------
+if(SLB_BUILD_MODULES)
 list(TRANSFORM SLB_FORMATS_FILES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/formats/" OUTPUT_VARIABLE SLB_FORMATS_SOURCES)
 add_library(slb_formats STATIC ${SLB_FORMATS_SOURCES} ${SLB_FORMATS_HEADERS})
 set_target_properties(slb_formats PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 target_include_directories(slb_formats PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/formats)
 target_compile_options(slb_formats PRIVATE -Wall -Wextra ${SLB_HARDENING_FLAGS})
 target_link_libraries(slb_formats PUBLIC slb_common Qt6::Core ZLIB::ZLIB PkgConfig::LZMA PkgConfig::ZSTD)
+endif()
 
 # ---------------------------------------------------------------------------
 # Root helper: plain C++20 + slb_safety, PIE, full RELRO
@@ -221,6 +230,7 @@ function(slb_add_helper target core)
     target_link_libraries(${target} PRIVATE slb_safety slb_sudoers)
 endfunction()
 
+if(SLB_BUILD_HELPERS)
 slb_add_helper_core(slb_helper_core)
 slb_add_helper(slb-root-helper slb_helper_core)
 install(TARGETS slb-root-helper
@@ -239,6 +249,7 @@ if(SLB_HELPER_TESTING)
     slb_add_helper(slb-root-helper-test slb_helper_core_test SLB_HELPER_TESTING=1 SLB_TESTING=1)
     # never installed
 endif()
+endif() # SLB_BUILD_HELPERS
 
 # ---------------------------------------------------------------------------
 # Passwordless sudo set-up: slb_sudoers (plain C++20, no Qt) and slb-sudoers, started through
@@ -281,6 +292,7 @@ function(slb_add_sudoers_tool target)
     target_link_libraries(${target} PRIVATE slb_sudoers)
 endfunction()
 
+if(SLB_BUILD_HELPERS)
 slb_add_sudoers_tool(slb-sudoers)
 # slb-sudoers-find: built to take find-outside-rules only, the program of the one password-free
 # polkit action. A program of its own (not a copy or link of slb-sudoers): pkexec tells the actions
@@ -294,20 +306,29 @@ if(SLB_HELPER_TESTING)
     slb_add_sudoers_tool(slb-sudoers-find-test SLB_HELPER_TESTING=1 SLB_SUDOERS_FIND_ONLY=1)
     # never installed
 endif()
+endif() # SLB_BUILD_HELPERS
 
 # ---------------------------------------------------------------------------
 # slb-probe
 # ---------------------------------------------------------------------------
+if(SLB_BUILD_MODULES)
 list(TRANSFORM SLB_PROBE_FILES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/probe/" OUTPUT_VARIABLE SLB_PROBE_SOURCES)
 add_executable(slb-probe ${SLB_PROBE_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/core/slbglobal.cpp ${SLB_COMMON_HEADERS})
 target_compile_options(slb-probe PRIVATE -Wall -Wextra ${SLB_HARDENING_FLAGS})
 target_link_libraries(slb-probe PRIVATE slb_common Qt6::Gui slb_formats)
-install(TARGETS slb-probe RUNTIME DESTINATION ${SLB_LIBEXEC_DIR})
+target_link_options(slb-probe PRIVATE "LINKER:-z,now")
+get_filename_component(slb_probe_dir "${SLB_PROBE_PATH}" DIRECTORY)
+install(TARGETS slb-probe
+        RUNTIME DESTINATION ${slb_probe_dir}
+        PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+endif()
 
 # ---------------------------------------------------------------------------
 # slb-run
 # ---------------------------------------------------------------------------
-install(PROGRAMS ${SLB_RUN_SCRIPT} DESTINATION ${SLB_LIBEXEC_DIR})
+if(SLB_BUILD_HELPERS)
+    install(PROGRAMS ${SLB_RUN_SCRIPT} DESTINATION ${SLB_LIBEXEC_DIR})
+endif()
 
 # ---------------------------------------------------------------------------
 # QML modules
@@ -339,6 +360,10 @@ function(slb_add_qml_module suffix)
     target_compile_definitions(${target} PRIVATE TRANSLATION_DOMAIN="${SLB_TRANSLATION_DOMAIN}" ${ARG_DEFINES})
     target_compile_options(${target} PRIVATE -Wall -Wextra)
     target_link_libraries(${target} PRIVATE slb_common Qt6::Core Qt6::Qml ${ARG_LIBS})
+    # now: a function a library no longer has makes the import fail, which the package handles. With
+    # lazy binding the import succeeds and the first call ends plasmashell. defs: such a function is a
+    # link error here instead of a module that cannot be loaded.
+    target_link_options(${target} PRIVATE "LINKER:-z,now" "LINKER:-z,defs")
 
     # Fixed modes, not the build tree's: a builder's umask 0002 must not leave the plugin
     # group-writable in Qt's qml directory (0755 directories and libraries, 0644 the rest).
@@ -362,6 +387,7 @@ function(slb_add_qml_module suffix)
     message(STATUS "Building QML module ${uri}")
 endfunction()
 
+if(SLB_BUILD_MODULES)
 # .core
 list(TRANSFORM SLB_CORE_FILES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/core/" OUTPUT_VARIABLE SLB_CORE_SOURCES)
 
@@ -385,3 +411,4 @@ if(SLB_BUILD_SHORTCUTS)
 endif()
 
 message(STATUS "Super Launchbox modules: ${SLB_BUILT_MODULES}")
+endif() # SLB_BUILD_MODULES

@@ -13,9 +13,6 @@
 // search field; Esc closes nothing itself (menus and flyouts handle it), else clears the selection,
 // else the filter text, else lets Plasma close the popup. The view registers itself with the
 // LaunchFlow (flow.view) so flyouts can anchor to it and its delegates.
-//
-// expectedApiVersion is the C++ ↔ QML contract version this package was written for
-// (ModuleInfo.apiVersion; Services.qml checks it before this file is loaded).
 
 import QtQuick
 import QtQuick.Layouts
@@ -36,7 +33,6 @@ FocusScope {
     required property var flow
     required property var plasmoidItem
 
-    readonly property int expectedApiVersion: 1
     property var cfg: Plasmoid.configuration ?? ({})
     property bool immutable: Plasmoid.immutable === true
 

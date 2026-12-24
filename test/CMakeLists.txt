@@ -439,6 +439,7 @@ slb_add_cpp_test(tst_paths_modes)
 
 slb_add_qml_test(tst_compile)
 slb_add_qml_test(tst_fakes_match)
+slb_add_qml_test(tst_backendloader)
 slb_add_qml_test(tst_harness)
 
 # ---------------------------------------------------------------------------
@@ -600,6 +601,22 @@ endforeach()
 slb_add_shell_test(tst_install_tree COMMAND /bin/sh ${SLB_TEST_SRC}/shell/tst_install_tree.sh ${CMAKE_BINARY_DIR})
 slb_add_shell_test(tst_uninstall COMMAND /bin/sh ${SLB_TEST_SRC}/shell/tst_uninstall.sh)
 slb_add_shell_test(tst_install_rebuild COMMAND /bin/sh ${SLB_TEST_SRC}/shell/tst_install_rebuild.sh)
+slb_add_shell_test(tst_install_user COMMAND /bin/sh ${SLB_TEST_SRC}/shell/tst_install_user.sh)
+slb_add_shell_test(tst_rebuild COMMAND /bin/sh ${SLB_TEST_SRC}/shell/tst_rebuild.sh)
+set_tests_properties(tst_rebuild PROPERTIES TIMEOUT 240)
+
+# Every module and slb-probe resolves its functions when it is loaded (src/CMakeLists.txt says why).
+find_program(SLB_READELF readelf)
+if(SLB_READELF)
+    set(slb_bound_targets slb_core slb-probe)
+    if(SLB_BUILD_SHORTCUTS)
+        list(APPEND slb_bound_targets slb_shortcuts)
+    endif()
+    foreach(t ${slb_bound_targets})
+        add_test(NAME bind_now_${t} COMMAND ${SLB_READELF} -d $<TARGET_FILE:${t}>)
+        set_tests_properties(bind_now_${t} PROPERTIES PASS_REGULAR_EXPRESSION "BIND_NOW|FLAGS_1.*NOW" ENVIRONMENT "LC_ALL=C" LABELS "checks" TIMEOUT 60)
+    endforeach()
+endif()
 
 # ---------------------------------------------------------------------------
 # LaunchboxInstance, Launcher, BatchRunner

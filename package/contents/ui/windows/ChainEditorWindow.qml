@@ -56,6 +56,8 @@ Window {
     property bool readOnly: false
     /// The widget's global shortcuts setting (ShortcutEditor).
     property bool shortcutsEnabled: !(flow && flow.cfg && flow.cfg.shortcutsEnabled === false)
+    /// The same setting as the widget runs with now: a settings page may pass an unsaved shortcutsEnabled.
+    property bool shortcutsApplied: shortcutsEnabled
 
     property var options: RunOptions
     property bool destroyOnClose: true

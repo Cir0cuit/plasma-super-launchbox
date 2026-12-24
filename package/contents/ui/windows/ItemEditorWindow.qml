@@ -98,6 +98,8 @@ Window {
     property bool readOnly: false
     /// The widget's global shortcuts setting (the settings pages, which have no flow, pass it).
     property bool shortcutsEnabled: !(flow && flow.cfg && flow.cfg.shortcutsEnabled === false)
+    /// The same setting as the widget runs with now: a settings page may pass an unsaved shortcutsEnabled.
+    property bool shortcutsApplied: shortcutsEnabled
     /// ED-9: rarely needed settings and the Resources page are shown.
     property bool showAdvanced: false
     /// ED-9: read the choice on open and save it when it changes.
@@ -1397,8 +1399,27 @@ Window {
         readonly property string shortcutState: row ? String(row.shortcutState || "") : ""
         readonly property string shortcutConflict: row ? String(row.shortcutConflict || "") : ""
         property bool moduleBuilt: J.toArray(ModuleInfo.builtModules).indexOf("shortcuts") !== -1
+        /// Services.qml loads the module when shortcuts are switched on (and saved). Built, wanted and not
+        /// loaded = broken. The model says so only for items that have a shortcut.
+        property bool moduleBroken: false
+        readonly property bool moduleExpected: moduleBuilt && editor.shortcutsApplied === true
+        onModuleExpectedChanged: Qt.callLater(checkModule) // after Services.qml has followed the setting
+
+        function checkModule() {
+            if (!moduleExpected) {
+                moduleBroken = false;
+                return;
+            }
+            try {
+                Qt.createQmlObject("import QtQml\nimport io.github.cir0cuit.superlaunchbox.shortcuts\nQtObject {}", shortcutEditor).destroy();
+                moduleBroken = false;
+            } catch (e) {
+                moduleBroken = true;
+            }
+        }
+
         /// No shortcut can work now. The model says so only for items that have one.
-        readonly property bool unavailable: !moduleBuilt || editor.shortcutsEnabled === false || shortcutState === "unavailable"
+        readonly property bool unavailable: !moduleBuilt || editor.shortcutsEnabled === false || moduleBroken || shortcutState === "unavailable"
 
         function readRow() {
             row = editor.instance ? J.modelRow(editor.instance.model, editor.itemKey) : null;
@@ -1406,6 +1427,7 @@ Window {
 
         Component.onCompleted: {
             readRow();
+            checkModule();
             if (editor.instance) {
                 editor.instance.refreshShortcutStates(); // another program may have taken or freed it
             }
@@ -1481,7 +1503,9 @@ Window {
             visible: shortcutEditor.unavailable
             type: "info"
             text: !shortcutEditor.moduleBuilt ? i18nd(K.domain, "Global shortcuts are not available: Super Launchbox was installed without its optional shortcuts part.")
-                                              : i18nd(K.domain, "Global shortcuts are turned off in the settings.")
+                : shortcutEditor.editor.shortcutsEnabled === false || !shortcutEditor.moduleBroken
+                    ? i18nd(K.domain, "Global shortcuts are turned off in the settings.")
+                    : i18nd(K.domain, "Global shortcuts are not available: the shortcuts part of Super Launchbox cannot be loaded. Run its install script again, then restart Plasma.")
             Layout.fillWidth: true
             Layout.preferredWidth: Kirigami.Units.gridUnit * 20
         }

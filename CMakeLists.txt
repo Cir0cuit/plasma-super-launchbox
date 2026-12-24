@@ -3,16 +3,21 @@
 # Super Launchbox - a KDE Plasma 6 widget that lists the programs and scripts of chosen folders
 # and launches them with configurable run modes, globally and per item.
 #
-# Two halves, built and installed like the other widgets of this family:
+# Three parts:
 #   * package/   the KPackage (QML UI, configuration schema), installed per user with
 #                kpackagetool6 by install.sh;
-#   * src/       C++ that must be installed system-wide: the QML modules
-#                io.github.cir0cuit.superlaunchbox.core and (optional, needs KGlobalAccel)
-#                .shortcuts on Qt's own QML import path, plus the helper programs in
-#                <libexecdir>/superlaunchbox: slb-probe (parses untrusted file formats outside
-#                plasmashell), slb-run (terminal wrapper), slb-root-helper (runs items as root
-#                after an elevator such as pkexec authenticated the user) and slb-sudoers (sets up
-#                or removes the passwordless sudo rules from the Security settings, through pkexec).
+#   * the modules (SLB_BUILD_MODULES): the QML modules io.github.cir0cuit.superlaunchbox.core and
+#                (optional, needs KGlobalAccel) .shortcuts, and slb-probe (parses untrusted file
+#                formats outside plasmashell). They link Qt and KDE Frameworks and have to be
+#                compiled again when those change: src/scripts/slb-rebuild builds them into the
+#                user's data folder and repeats that by itself after a system upgrade;
+#   * the helpers (SLB_BUILD_HELPERS), installed system-wide in <libexecdir>/superlaunchbox:
+#                slb-run (terminal wrapper), slb-root-helper (runs items as root after an elevator
+#                such as pkexec authenticated the user) and slb-sudoers (sets up or removes the
+#                passwordless sudo rules from the Security settings, through pkexec), with the
+#                polkit, KRunner, notification and icon files. They link neither Qt nor KDE.
+# Without options both are built and installed system-wide, the modules on Qt's own QML import path
+# (a distribution package).
 #
 # Paths that other programs must find (polkit action, KRunner plugin, notification config, app
 # icon) always go to /usr/share (SLB_SYSTEM_DATADIR). The helper paths are baked into the
@@ -31,24 +36,33 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_AUTOMOC ON)
 
+option(BUILD_TESTING "Build the unit tests" ON)
+option(SLB_BUILD_MODULES "Build the QML modules and slb-probe (Qt, KDE Frameworks)" ON)
+option(SLB_BUILD_HELPERS "Build the root helpers and install the system-wide data files (no Qt)" ON)
+if(BUILD_TESTING AND NOT (SLB_BUILD_MODULES AND SLB_BUILD_HELPERS))
+    message(FATAL_ERROR "The tests need both SLB_BUILD_MODULES and SLB_BUILD_HELPERS (or use -DBUILD_TESTING=OFF)")
+endif()
+
 # Plasma 6.3's own floors (Debian 13): Qt 6.7, KF 6.10.
 set(SLB_QT_MIN_VERSION "6.7.0")
 set(SLB_KF_MIN_VERSION "6.10.0")
 
-find_package(Qt6 ${SLB_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick DBus Network Concurrent)
+if(SLB_BUILD_MODULES)
+    find_package(Qt6 ${SLB_QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Qml Quick DBus Network Concurrent)
 
-# Modules use the :/qt/qml/ resource prefix (the Qt 6.5+ default).
-qt_policy(SET QTP0001 NEW)
+    # Modules use the :/qt/qml/ resource prefix (the Qt 6.5+ default).
+    qt_policy(SET QTP0001 NEW)
 
-# Each framework on its own (no umbrella "KF6" package config is needed).
-foreach(slb_kf CoreAddons Config I18n Service KIO Notifications)
-    find_package(KF6${slb_kf} ${SLB_KF_MIN_VERSION} REQUIRED)
-endforeach()
-find_package(KF6GlobalAccel ${SLB_KF_MIN_VERSION} QUIET) # optional → .shortcuts
-find_package(ZLIB REQUIRED)
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(LZMA REQUIRED IMPORTED_TARGET liblzma)
-pkg_check_modules(ZSTD REQUIRED IMPORTED_TARGET libzstd)
+    # Each framework on its own (no umbrella "KF6" package config is needed).
+    foreach(slb_kf CoreAddons Config I18n Service KIO Notifications)
+        find_package(KF6${slb_kf} ${SLB_KF_MIN_VERSION} REQUIRED)
+    endforeach()
+    find_package(KF6GlobalAccel ${SLB_KF_MIN_VERSION} QUIET) # optional → .shortcuts
+    find_package(ZLIB REQUIRED)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LZMA REQUIRED IMPORTED_TARGET liblzma)
+    pkg_check_modules(ZSTD REQUIRED IMPORTED_TARGET libzstd)
+endif()
 
 # The applet id and the QML module URIs. Keep them in sync with package/metadata.json and the
 # imports in package/contents/ui/**.qml. Never renamed (stored in users' configurations).
@@ -56,11 +70,12 @@ set(SLB_APPLET_ID "io.github.cir0cuit.superlaunchbox")
 set(SLB_QML_URI_BASE "io.github.cir0cuit.superlaunchbox")
 set(SLB_TRANSLATION_DOMAIN "plasma_applet_${SLB_APPLET_ID}")
 
-# Bumped whenever the C++ <-> QML contract changes incompatibly. Services.qml compares it with
-# ModuleInfo.apiVersion and shows a placeholder on a mismatch.
+# Bumped with every release whose package uses something of the modules that the release before did
+# not have (a new type, property or method too), and when something is removed or changes.
+# BackendLoader.qml compares it with ModuleInfo.apiVersion before any other file of the package uses
+# the modules, and shows a placeholder on a mismatch.
 set(SLB_API_VERSION 1)
 
-option(BUILD_TESTING "Build the unit tests" ON)
 option(SLB_INSTALL_PACKAGE_SYSTEMWIDE "Also install the applet package with cmake --install (install.sh uses kpackagetool6 per user instead)" OFF)
 
 include(GNUInstallDirs)
@@ -71,7 +86,7 @@ set(SLB_LIBEXEC_DIR "${CMAKE_INSTALL_FULL_LIBEXECDIR}/superlaunchbox")
 set(SLB_HELPER_PATH "${SLB_LIBEXEC_DIR}/slb-root-helper")
 set(SLB_HELPER_NOPASSWD_PATH "${SLB_LIBEXEC_DIR}/slb-root-helper-nopasswd") # the copy sudo starts without a password
 set(SLB_RUN_PATH "${SLB_LIBEXEC_DIR}/slb-run")
-set(SLB_PROBE_PATH "${SLB_LIBEXEC_DIR}/slb-probe")
+set(SLB_PROBE_PATH "${SLB_LIBEXEC_DIR}/slb-probe" CACHE FILEPATH "Where slb-probe is installed (slb-rebuild: next to the modules)")
 set(SLB_ADOPT_DIR "${SLB_LIBEXEC_DIR}/adopted")
 set(SLB_SUDOERS_TOOL_PATH "${SLB_LIBEXEC_DIR}/slb-sudoers")
 set(SLB_SUDOERS_FIND_PATH "${SLB_LIBEXEC_DIR}/slb-sudoers-find") # the read-only look, its own program
@@ -98,7 +113,7 @@ endfunction()
 
 # The modules have to end up on plasmashell's QML import path, which is Qt's own qml directory -
 # ask Qt where that is rather than guessing lib vs lib64 (override with -DSLB_QMLDIR=...).
-if(NOT SLB_QMLDIR)
+if(SLB_BUILD_MODULES AND NOT SLB_QMLDIR)
     get_target_property(SLB_QMAKE Qt6::qmake IMPORTED_LOCATION)
     execute_process(
         COMMAND ${SLB_QMAKE} -query QT_INSTALL_QML
@@ -148,11 +163,13 @@ configure_file(${SLB_POLICY_IN} ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.supe
 configure_file(${SLB_SUDOERS_POLICY_IN} ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.superlaunchbox.sudoers.policy @ONLY)
 # The stop rule is only configured into the build tree; install.sh --polkit-stop-rule copies it.
 configure_file(${SLB_STOP_RULES_IN} ${CMAKE_BINARY_DIR}/data/50-io.github.cir0cuit.superlaunchbox-stop.rules @ONLY)
-install(FILES ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.superlaunchbox.policy DESTINATION ${SLB_POLKIT_ACTIONS_DIR})
-install(FILES ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.superlaunchbox.sudoers.policy DESTINATION ${SLB_POLKIT_ACTIONS_DIR})
-install(FILES ${SLB_KRUNNER_DESKTOP} DESTINATION ${SLB_SYSTEM_DATADIR}/krunner/dbusplugins)
-install(FILES ${SLB_NOTIFYRC} DESTINATION ${SLB_SYSTEM_DATADIR}/knotifications6)
-install(FILES ${SLB_APP_ICON} DESTINATION ${SLB_SYSTEM_DATADIR}/icons/hicolor/scalable/apps)
+if(SLB_BUILD_HELPERS)
+    install(FILES ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.superlaunchbox.policy DESTINATION ${SLB_POLKIT_ACTIONS_DIR})
+    install(FILES ${CMAKE_BINARY_DIR}/data/io.github.cir0cuit.superlaunchbox.sudoers.policy DESTINATION ${SLB_POLKIT_ACTIONS_DIR})
+    install(FILES ${SLB_KRUNNER_DESKTOP} DESTINATION ${SLB_SYSTEM_DATADIR}/krunner/dbusplugins)
+    install(FILES ${SLB_NOTIFYRC} DESTINATION ${SLB_SYSTEM_DATADIR}/knotifications6)
+    install(FILES ${SLB_APP_ICON} DESTINATION ${SLB_SYSTEM_DATADIR}/icons/hicolor/scalable/apps)
+endif()
 # SLB_ADOPT_DIR is not installed: the helper creates it (root, 0755) on the first adopt.
 
 # ---------------------------------------------------------------------------
@@ -163,6 +180,7 @@ set(SLB_PACKAGE_FILES
     package/contents/config/main.xml
     package/contents/config/config.qml
     package/contents/ui/main.qml
+    package/contents/ui/BackendLoader.qml
     package/contents/ui/LaunchboxView.qml
     package/contents/ui/Services.qml
     package/contents/ui/LaunchFlow.qml
@@ -224,6 +242,7 @@ set(SLB_PACKAGE_FILES
     package/contents/ui/config/ConfigAppearance.qml
     package/contents/ui/config/ConfigSecurity.qml
     package/contents/ui/config/ConfigIntegration.qml
+    package/contents/ui/config/ConfigUnavailable.qml
     package/contents/ui/config/FolderSheet.qml
     package/contents/ui/config/PresetSheet.qml
     package/contents/ui/config/ExtensionSheet.qml
@@ -275,4 +294,10 @@ list(SORT SLB_ALL_LISTED)
 string(REPLACE ";" "\n" SLB_LISTED_TEXT "${SLB_ALL_LISTED}")
 file(WRITE ${CMAKE_BINARY_DIR}/listed-files.txt "${SLB_LISTED_TEXT}\n")
 
-message(STATUS "QML modules '${SLB_QML_URI_BASE}.*' install to ${SLB_QMLDIR}; helpers to ${SLB_LIBEXEC_DIR}")
+if(SLB_BUILD_MODULES)
+    message(STATUS "QML modules '${SLB_QML_URI_BASE}.*' install to ${SLB_QMLDIR}, slb-probe to ${SLB_PROBE_PATH}")
+endif()
+file(WRITE ${CMAKE_BINARY_DIR}/helper-dir.cmake "set(SLB_LIBEXEC_DIR_INSTALLED \"${SLB_LIBEXEC_DIR}\")\n") # read by install.sh
+if(SLB_BUILD_HELPERS)
+    message(STATUS "Helper programs install to ${SLB_LIBEXEC_DIR}")
+endif()

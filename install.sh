@@ -1,9 +1,12 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Builds Super Launchbox (if needed) and installs both halves: the system part
-# (QML modules on Qt's import path, the helper programs, the polkit actions, the
-# KRunner plugin file, the notification settings and the icon; this step needs
-# root and asks for a password) and the widget package for the current user.
+# Builds and installs Super Launchbox. For the current user, without root: the
+# QML modules, compiled in ~/.local/share/superlaunchbox/modules, a user service
+# that compiles them again after an upgrade of Qt or the KDE libraries, and the
+# widget package. For the whole system: the helper programs, the polkit
+# actions, the KRunner plugin file, the notification settings and the icon; this
+# step needs root and asks for a password. QML modules that version 1.0.0
+# installed for the whole system are removed.
 # Run it as the user who will use the widget, from the source tree.
 #
 # Options:
@@ -64,53 +67,15 @@ as_root() {
     fi
 }
 
-# fedora | debian | arch | unknown, from /etc/os-release.
-distro_family() {
-    local ids=""
-    if [ -r /etc/os-release ]; then
-        # shellcheck disable=SC1091
-        ids=$(. /etc/os-release && echo " ${ID:-} ${ID_LIKE:-} ")
-    fi
-    case "$ids" in
-        *" fedora "*) echo fedora ;;
-        *" debian "*|*" ubuntu "*) echo debian ;;
-        *" arch "*) echo arch ;;
-        *) echo unknown ;;
-    esac
-}
-
-# Everything the build needs, plus the QML modules the widget imports at run time that a
-# minimal Plasma installation may lack. Package names checked against each distribution's index.
-deps_fedora="sudo dnf install cmake make gcc-c++ pkgconf-pkg-config gettext \
-qt6-qtbase-devel qt6-qtdeclarative-devel kf6-kcoreaddons-devel kf6-kconfig-devel \
-kf6-ki18n-devel kf6-kservice-devel kf6-kio-devel kf6-knotifications-devel \
-kf6-kglobalaccel-devel zlib-devel xz-devel libzstd-devel kf6-kpackage \
-kf6-kdeclarative kf6-kitemmodels kf6-kcmutils kf6-kiconthemes"
-deps_debian="sudo apt install cmake make g++ pkg-config gettext \
-qt6-base-dev qt6-declarative-dev libkf6coreaddons-dev libkf6config-dev \
-libkf6i18n-dev libkf6service-dev libkf6kio-dev libkf6notifications-dev \
-libkf6globalaccel-dev zlib1g-dev liblzma-dev libzstd-dev kpackagetool6 libkf6config-bin \
-qml6-module-org-kde-draganddrop qml6-module-org-kde-kquickcontrols \
-qml6-module-org-kde-kitemmodels qml6-module-org-kde-kcmutils qml6-module-org-kde-iconthemes"
-deps_arch="sudo pacman -S --needed cmake make gcc pkgconf gettext \
-qt6-base qt6-declarative kcoreaddons kconfig ki18n kservice kio knotifications \
-kglobalaccel zlib xz zstd kpackage kdeclarative kitemmodels kcmutils kiconthemes"
+# Compiles the modules, now and after system upgrades; knows the build packages too.
+REBUILD="src/scripts/slb-rebuild"
+MODULES_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/superlaunchbox/modules"
+SERVICE="superlaunchbox-rebuild.service"
 
 # Prints the package command for this distribution (all three when it is not recognised).
 print_deps() {
-    local family
-    family=$(distro_family)
     echo "       Install the dependencies with:" >&2
-    case "$family" in
-        fedora) echo "         $deps_fedora" >&2 ;;
-        debian) echo "         $deps_debian" >&2 ;;
-        arch) echo "         $deps_arch" >&2 ;;
-        *)
-            echo "         Fedora:          $deps_fedora" >&2
-            echo "         Debian / Ubuntu: $deps_debian" >&2
-            echo "         Arch:            $deps_arch" >&2
-            ;;
-    esac
+    bash "$REBUILD" --deps | sed 's/^/         /' >&2
 }
 
 # A value from the CMake cache of the build directory ("" when absent).
@@ -135,9 +100,9 @@ os_id() {
 # A finished build by install.sh records the distribution it was made on (built-on). With this
 # distribution's record the directory is taken to be from here, and a tool that went missing since
 # is reported as missing below. Without a record (configured by hand, or by an older install.sh)
-# the cached paths decide: the make program, the compilers, and the three libraries this project
-# links by path (the names are those CMakeLists.txt gives them). Other cached libraries are not
-# looked at: the build does not use them, so one that was removed here says nothing.
+# the cached paths decide: the make program, the compilers, and the three libraries version 1.0.0
+# linked by path in this folder. Other cached libraries are not looked at: the build does not use
+# them, so one that was removed here says nothing.
 OS_RECORD="$BUILD_DIR/built-on"
 stale_build_reason() {
     local key value
@@ -207,7 +172,8 @@ fi
 # longer match it; objects built from two versions of one header disagree on its types, and the
 # widget crashes at start. The content hashes recorded by the last build of this script catch
 # this: every file whose content changed since then is touched first, so make rebuilds everything
-# built from it. A build directory without that record, or built again since by other means
+# built from it. This is about the helper programs: the modules are always compiled from scratch
+# (slb-rebuild). A build directory without that record, or built again since by other means
 # (objects newer than the record), is rebuilt once from scratch. So is one without a record of the
 # distribution it was built on: its objects may come from another one.
 SOURCE_HASHES="$BUILD_DIR/source-hashes.sha256"
@@ -248,8 +214,10 @@ if [ ! -f "$BUILD_DIR/CMakeCache.txt" ]; then
     prefix=$(readlink -f /usr/local 2>/dev/null || echo /usr/local)
     configure_args=(-DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF "-DCMAKE_INSTALL_PREFIX=$prefix")
 fi
+# What version 1.0.0 installed from here; the installation below replaces the list.
+old_manifest=$(cat "$BUILD_DIR/install_manifest.txt" 2>/dev/null || true)
 # Configuring an existing tree again is cheap and picks up development packages installed since.
-if ! cmake -S . -B "$BUILD_DIR" "${configure_args[@]}"; then
+if ! cmake -S . -B "$BUILD_DIR" "${configure_args[@]}" -DSLB_BUILD_MODULES=OFF -DSLB_BUILD_HELPERS=ON -DBUILD_TESTING=OFF; then
     echo "error: configuring the build failed; the CMake error above names the cause." >&2
     echo "       If it is a package that was not found:" >&2
     print_deps
@@ -267,10 +235,63 @@ printf '%s\n' "$hashes" >"$SOURCE_HASHES"
 # Only after a finished build: a directory whose build failed keeps counting as of unknown origin.
 os_id >"$OS_RECORD"
 
-if [ ! -d "$BUILD_DIR/qml/$BASE_PATH/shortcuts" ]; then
+# The modules, for this user. They get the paths the helper programs are installed to, and are built
+# before anything is installed: when that fails, what is installed stays as it is.
+rm -rf "${BUILD_DIR:?}/qml" # of version 1.0.0
+module_args=()
+for key in CMAKE_INSTALL_PREFIX CMAKE_INSTALL_LIBEXECDIR SLB_SYSTEM_DATADIR SLB_POLKIT_ACTIONS_DIR SLB_POLKIT_RULES_DIR; do
+    value=$(cache_value "$key")
+    [ -z "$value" ] || module_args+=(--cmake-arg "-D$key=$value")
+done
+if ! bash "$REBUILD" --root "$MODULES_ROOT" --from . --hold "${module_args[@]}"; then
+    echo "error: the modules were not built; nothing was installed." >&2
+    exit 1
+fi
+modules_dir=$(cat "$MODULES_ROOT/held-build" 2>/dev/null || true)
+if [ ! -d "$modules_dir/qml/$BASE_PATH/shortcuts" ]; then
     echo "note: the KGlobalAccel development files were not found, so per-item global shortcuts"
     echo "      are disabled (Fedora: kf6-kglobalaccel-devel, Debian / Ubuntu: libkf6globalaccel-dev,"
     echo "      Arch: kglobalaccel). Install it and run install.sh again to enable them."
+fi
+
+# Where Qt keeps its QML modules: what version 1.0.0 installed from here, Qt itself, then the known
+# layouts. One candidate per line.
+qml_dirs() {
+    local d tool
+    printf '%s\n' "$old_manifest" | sed -n "s#^\(/.*\)/$BASE_PATH/.*#\1#p" | head -n 1
+    for tool in qtpaths6 qmake6 qtpaths qmake; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            d=$("$tool" -query QT_INSTALL_QML 2>/dev/null || true)
+            case "$d" in /*qt6*) printf '%s\n' "$d" ;; esac
+        fi
+    done
+    printf '%s\n' /usr/lib64/qt6/qml /usr/lib/qt6/qml "/usr/lib/$(uname -m)-linux-gnu/qt6/qml"
+}
+# The distribution package a file belongs to ("" for none).
+package_of() {
+    if command -v rpm >/dev/null 2>&1; then rpm -qf --qf '%{NAME}\n' -- "$1" 2>/dev/null && return 0; fi
+    if command -v dpkg >/dev/null 2>&1; then dpkg -S -- "$1" 2>/dev/null | sed 's/: .*//' | grep . && return 0; fi
+    if command -v pacman >/dev/null 2>&1; then pacman -Qqo -- "$1" 2>/dev/null && return 0; fi
+    return 0
+}
+# The modules of version 1.0.0 there would be loaded instead of the new ones.
+old_modules=()
+while IFS= read -r dir; do
+    for module in core shortcuts; do
+        if [ -f "$dir/$BASE_PATH/$module/libslb_$module.so" ]; then
+            owner=$(package_of "$dir/$BASE_PATH/$module/libslb_$module.so" | sed -n '/ /!p' | sed -n 1p)
+            if [ -n "$owner" ]; then
+                echo "error: the package $owner has installed Super Launchbox on this system." >&2
+                echo "       Remove it first; nothing was changed." >&2
+                exit 1
+            fi
+            old_modules+=("$dir/$BASE_PATH/$module")
+        fi
+    done
+done < <(qml_dirs | while IFS= read -r d; do readlink -f "$d" || true; done | sort -u)
+old_probe=$(grep -m 1 '/superlaunchbox/slb-probe$' <<<"$old_manifest" || true)
+if [ -n "$old_probe" ] && [ -f "$old_probe" ]; then
+    old_modules+=("$old_probe")
 fi
 
 datadir=$(cache_value SLB_SYSTEM_DATADIR)
@@ -314,11 +335,34 @@ if [ -n "$6" ] && [ -f "$4" ] && [ ! -L "$4" ] && [ "$(sed -n 2p "$4")" = "$6" ]
 elif [ ! -e "$4" ] && [ ! -L "$4" ]; then
     rm -f "$status"
 fi
-if [ -f "$5/icons/hicolor/icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -q -t -f "$5/icons/hicolor" || true
+data=$5
+shift 7
+for dir in "$@"; do
+    rm -rf -- "$dir"
+    echo "Removed $dir (of version 1.0.0)."
+    for parent in "${dir%/*}" "${dir%/*/*}" "${dir%/*/*/*}" "${dir%/*/*/*/*}"; do
+        rmdir -- "$parent" 2>/dev/null || break
+    done
+done
+if [ -f "$data/icons/hicolor/icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f "$data/icons/hicolor" || true
 fi'
-echo "Installing the system part (needs root: Qt's import path, the helper programs, polkit)..."
-as_root sh -c "$root_script" sh "$(command -v cmake)" "$BUILD_DIR" "$rule_src" "$rule_dst" "$datadir" "$rule_marker" /var/lib/superlaunchbox
+echo "Installing the system part (needs root: the helper programs, polkit)..."
+if ! as_root sh -c "$root_script" sh "$(command -v cmake)" "$BUILD_DIR" "$rule_src" "$rule_dst" "$datadir" "$rule_marker" /var/lib/superlaunchbox "${old_modules[@]}"; then
+    # A user who is not an administrator: the helper programs an administrator has installed do.
+    helper_dir=$(sed -n 's/^set(SLB_LIBEXEC_DIR_INSTALLED "\(.*\)")$/\1/p' "$BUILD_DIR/helper-dir.cmake" 2>/dev/null || true)
+    if [ ${#old_modules[@]} -eq 0 ] && [ -n "$helper_dir" ] && [ -x "$helper_dir/slb-root-helper" ] \
+        && [ "$("$helper_dir/slb-root-helper" --version 2>/dev/null)" = "$("$BUILD_DIR/src/slb-root-helper" --version 2>/dev/null)" ]; then
+        echo "note: the helper programs of this version are installed already; going on without root."
+    else
+        echo "error: the system part was not installed. The widget and its modules stay as they were." >&2
+        exit 1
+    fi
+fi
+if [ ${#old_modules[@]} -gt 0 ]; then
+    echo "note: other users of this computer who use Super Launchbox have to run install.sh too."
+fi
+bash "$REBUILD" --root "$MODULES_ROOT" --activate
 
 # The installed helper, its passwordless copy and the passwordless sudo set-up tools: root-owned,
 # not writable by others, reached without a symlink (pkexec matches the polkit actions and sudo
@@ -350,7 +394,7 @@ for name in slb-root-helper slb-root-helper-nopasswd slb-sudoers slb-sudoers-fin
 done
 
 # Run-time QML modules a minimal installation may lack: the widget shows an error without them.
-qmldir=$(sed -n "s#^\(.*\)/$BASE_PATH/core/qmldir\$#\1#p" "$BUILD_DIR/install_manifest.txt" 2>/dev/null | head -n 1)
+qmldir=$(qml_dirs | while IFS= read -r d; do if [ -d "$d/QtQuick" ]; then echo "$d"; fi; done | sed -n 1p)
 if [ -n "$qmldir" ]; then
     absent=()
     for module in org/kde/draganddrop org/kde/kquickcontrols org/kde/kitemmodels org/kde/kcmutils \
@@ -363,8 +407,40 @@ if [ -n "$qmldir" ]; then
     fi
 fi
 
+# The service that compiles the modules again. plasma-plasmashell.service starts it, so it looks at
+# them at every login, and also when plasmashell starts again after a crash; Plasma does not wait.
+unit_string() { # a string in a unit file: quotes, backslashes, % and $
+    local v=${1//\\/\\\\}
+    v=${v//\"/\\\"}
+    v=${v//%/%%}
+    printf '"%s"' "${v//\$/\$\$}"
+}
+unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+echo "Installing the service that rebuilds the modules after system upgrades..."
+mkdir -p "$unit_dir"
+cat >"$unit_dir/$SERVICE" <<EOF
+# Generated by install.sh of Super Launchbox
+[Unit]
+Description=Compile the Super Launchbox modules again when Qt or the KDE libraries have changed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $(unit_string "$MODULES_ROOT/source/$REBUILD") --root $(unit_string "$MODULES_ROOT")
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=plasma-plasmashell.service
+EOF
+# Turning it on works without a running user manager too; the service then runs from the next login on.
+systemctl --user daemon-reload || true
+if ! systemctl --user enable "$SERVICE"; then
+    echo "warning: $SERVICE could not be turned on, so the modules are not rebuilt by themselves" >&2
+    echo "         after a system upgrade. Run install.sh again in your desktop session." >&2
+fi
+
 echo "Installing the widget for $USER..."
-if kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -qxF "$APPLET_ID"; then
+if grep -qxF "$APPLET_ID" <<<"$(kpackagetool6 --type Plasma/Applet --list 2>/dev/null)"; then
     kpackagetool6 --type Plasma/Applet --upgrade package
 else
     kpackagetool6 --type Plasma/Applet --install package
@@ -384,6 +460,6 @@ else
 fi
 
 echo
-echo "Done. Restart plasmashell to load the new system part:"
+echo "Done. Restart plasmashell to load the new version:"
 echo "    systemctl --user restart plasma-plasmashell.service"
 echo "Then add the widget from the desktop context menu: Add or Manage Widgets… → Super Launchbox"

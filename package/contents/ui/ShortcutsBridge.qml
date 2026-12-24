@@ -2,7 +2,7 @@
 //
 // ShortcutsBridge — connects the widget's LaunchboxInstance with the optional
 // io.github.cir0cuit.superlaunchbox.shortcuts module. It is the only file that imports that module;
-// Services.qml loads it through a Loader that is active only when the module was built, the
+// Services.qml loads it, after the module, through a Loader that is active only when the module was built, the
 // instance is ready and shortcuts are enabled. A pressed global shortcut goes through
 // instance.requestLaunch(key, {source: "shortcut"}) and so through LaunchFlow like any other
 // launch; changes made in System Settings are written back into the items' overrides; the shortcut

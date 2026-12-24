@@ -169,6 +169,7 @@ KCMUtils.SimpleKCM {
             return null;
         }
         const win = component.createObject(instance, { instance: instance, flow: null, key: key, page: "shortcut", shortcutsEnabled: page.cfg_shortcutsEnabled,
+                                                        shortcutsApplied: Qt.binding(() => !page || !page.configuration || page.configuration.shortcutsEnabled !== false),
                                                         readOnly: (instance.store ? instance.store.readOnly === true : false) || d.attachedImmutable() });
         if (!win) {
             return null;
